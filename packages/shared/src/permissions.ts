@@ -7,6 +7,8 @@ export const PERMISSIONS = [
   'members:read',
   'members:update',
   'members:remove',
+  // Changing or removing an OWNER, granting OWNER, and handling invitations to become OWNER.
+  'owners:manage',
   'invitations:read',
   'invitations:create',
   'invitations:revoke',
@@ -29,6 +31,7 @@ const MEMBER_PERMISSIONS = [
   'projects:read',
   'projects:create',
   'projects:update',
+  'projects:delete',
   'usage:read',
 ] as const satisfies readonly Permission[];
 
@@ -44,7 +47,6 @@ const ADMIN_PERMISSIONS = [
   'api_keys:create',
   'api_keys:rotate',
   'api_keys:revoke',
-  'projects:delete',
   'audit_log:read',
 ] as const satisfies readonly Permission[];
 
