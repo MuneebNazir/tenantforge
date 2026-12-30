@@ -19,13 +19,13 @@ import {
 class ProbeController {
   constructor(private readonly context: RequestContext) {}
 
-  @Public()
+  @Public('none')
   @Get('public')
   open() {
     return { open: true };
   }
 
-  @LoginOnly()
+  @LoginOnly('none')
   @Get('login')
   login() {
     return this.context.login;

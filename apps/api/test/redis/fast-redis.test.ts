@@ -20,7 +20,7 @@ class SlowController {
     @Inject(REDIS) private readonly redis: Redis,
   ) {}
 
-  @Public()
+  @Public('none')
   @Get()
   async get() {
     SlowController.entered();

@@ -17,14 +17,14 @@ export class WorkspacesController {
     private readonly context: RequestContext,
   ) {}
 
-  @LoginOnly()
+  @LoginOnly('own_memberships')
   @Get()
   async list(): Promise<{ workspaces: WorkspaceMembership[] }> {
     return { workspaces: await this.workspaces.listFor(this.context.login.userId) };
   }
 
   /** Does not make the new workspace active; the client calls /auth/switch-tenant for that. */
-  @LoginOnly()
+  @LoginOnly('new')
   @Post()
   create(
     @Body({ schema: createWorkspaceSchema }) body: CreateWorkspaceInput,

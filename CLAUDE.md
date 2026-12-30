@@ -90,7 +90,9 @@ docker/postgres/init/    roles, databases and default privileges (runs on an emp
   from `@jest/globals`.
 - A request may only wait for Redis through `FastRedis`, and must work out what to do when it fails.
 - Tests that sign in more than 5 times with one email need an empty Redis: `emptyDatabase()` clears both.
-- Every route has one access decorator from `context/access.ts` and an entry in `test/routes.test.ts`.
+- Every route has one access decorator from `context/access.ts` and a row in `docs/route-matrix.md`, which
+  `test/routes.test.ts` compares with the running API. No handler input may name a tenant
+  (`test/tenant-input.test.ts`).
 - Validate input with `@Body({ schema })`, `@Query({ schema })` or `@Param('id', { schema })`, using zod
   schemas from `packages/shared`.
 - Throw Nest's HTTP exceptions with an `errorCode`; the error filter builds the response.

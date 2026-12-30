@@ -9,7 +9,7 @@ export class HealthController {
   constructor(private readonly health: HealthService) {}
 
   /** 200 when Postgres and Redis both answer, otherwise 503 with the same body: a report, not an error. */
-  @Public()
+  @Public('none')
   @Get()
   async check(@Res({ passthrough: true }) response: Response): Promise<HealthResponse> {
     const result = await this.health.check();

@@ -36,7 +36,7 @@ export class InvitationsController {
     return this.invitations.create(body);
   }
 
-  @Public()
+  @Public('invitation')
   @Get('preview')
   @Header('Cache-Control', 'no-store')
   preview(
@@ -46,7 +46,7 @@ export class InvitationsController {
   }
 
   /** Does not make the workspace active; the client calls /auth/switch-tenant for that. */
-  @LoginOnly()
+  @LoginOnly('invitation')
   @Post('accept')
   @HttpCode(200)
   accept(

@@ -1,89 +1,79 @@
-import { afterAll, beforeAll, expect, it } from '@jest/globals';
-import { RequestMethod, type Type } from '@nestjs/common';
-import { DiscoveryModule, DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
-import { ACCESS, type Access } from '../src/context/access.js';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { DiscoveryModule } from '@nestjs/core';
+import type { Access, OpenTenantSource } from '../src/context/access.js';
 import { startApp, type TestApp } from './helpers/app.js';
+import { expressRoutes, type Route, routesOf } from './helpers/routes.js';
 
-let t: TestApp;
-beforeAll(async () => {
-  t = await startApp({}, [DiscoveryModule]);
-});
-afterAll(() => t.app.close());
+const MATRIX = resolve(import.meta.dirname, '../../../docs/route-matrix.md');
 
-/** Every route in the API and who may call it. A new route has to be added here. */
-const ROUTES = {
-  'GET /health': 'public',
-  'POST /auth/signup': 'public',
-  'POST /auth/login': 'public',
-  'POST /auth/refresh': 'public',
-  'POST /auth/logout': 'public',
-  'GET /auth/me': 'login',
-  'POST /auth/switch-tenant': 'login',
-  'GET /workspaces': 'login',
-  'POST /workspaces': 'login',
-  'PATCH /workspaces/current': 'tenant:update',
-  'GET /members': 'members:read',
-  'PATCH /members/:userId': 'members:update',
-  'DELETE /members/:userId': 'members:remove',
-  'POST /members/leave': 'member',
-  'GET /invitations': 'invitations:read',
-  'POST /invitations': 'invitations:create',
-  'POST /invitations/:id/resend': 'invitations:create',
-  'DELETE /invitations/:id': 'invitations:revoke',
-  'GET /invitations/preview': 'public',
-  'POST /invitations/accept': 'login',
-  'GET /projects': 'projects:read',
-  'POST /projects': 'projects:create',
-  'GET /projects/:id': 'projects:read',
-  'PATCH /projects/:id': 'projects:update',
-  'DELETE /projects/:id': 'projects:delete',
-  'GET /api-keys': 'api_keys:read',
-  'POST /api-keys': 'api_keys:create',
-  'POST /api-keys/:id/rotate': 'api_keys:rotate',
-  'DELETE /api-keys/:id': 'api_keys:revoke',
-  'GET /usage': 'usage:read',
-  'GET /usage/live': 'usage:read',
-  'GET /audit-log': 'audit_log:read',
-  'GET /v1/ping': 'api_key',
-  'GET /v1/projects': 'api_key projects:read',
-  'POST /v1/projects': 'api_key projects:write',
-  'GET /v1/projects/:id': 'api_key projects:read',
-  'PATCH /v1/projects/:id': 'api_key projects:write',
-  'DELETE /v1/projects/:id': 'api_key projects:write',
+const OPEN_TENANTS: Record<OpenTenantSource, string> = {
+  none: 'none',
+  own_memberships: "the user's own memberships",
+  requested_membership: "the id in the body, looked up among the user's own memberships",
+  invitation: 'the invitation its token belongs to',
+  new: 'a new one, with an id made by the server',
 };
 
-it('exposes exactly the expected routes, each with its access rule', () => {
-  const reflector = t.app.get(Reflector);
-  const scanner = new MetadataScanner();
-  const found: Record<string, string> = {};
-  for (const { metatype } of t.app.get(DiscoveryService).getControllers()) {
-    const controller = metatype as Type;
-    const prefix = Reflect.getMetadata('path', controller) as string;
-    const prototype = controller.prototype as Record<string, () => unknown>;
-    for (const name of scanner.getAllMethodNames(prototype)) {
-      const handler = prototype[name]!;
-      const method = Reflect.getMetadata('method', handler) as RequestMethod | undefined;
-      if (method === undefined) continue;
-      const path = Reflect.getMetadata('path', handler) as string;
-      const access = reflector.getAllAndOverride<Access | undefined>(ACCESS, [handler, controller]);
-      found[`${RequestMethod[method]} /${[prefix, path].filter((part) => part !== '/').join('/')}`] =
-        describeAccess(access);
-    }
-  }
-  expect(found).toEqual(ROUTES);
-  // API keys open /v1 and nothing else.
-  for (const [route, access] of Object.entries(found)) {
-    expect([route, access.split(' ')[0] === 'api_key']).toEqual([route, route.includes(' /v1/')]);
-  }
-});
+/** The four answers for a route, as docs/route-matrix.md has them. */
+function rowOf({ name, access }: Route): string[] {
+  return [`\`${name}\``, ...answers(access)];
+}
 
-function describeAccess(access: Access | undefined): string {
+function answers(access: Access | undefined): [auth: string, right: string, tenant: string] {
   switch (access?.kind) {
+    case 'public':
+      return ['public', 'none', OPEN_TENANTS[access.tenant]];
+    case 'login':
+      return ['session', 'any signed-in user', OPEN_TENANTS[access.tenant]];
+    case 'member':
+      return ['session', 'any role', 'the active membership'];
     case 'permission':
-      return access.permission;
+      return ['session', `\`${access.permission}\``, 'the active membership'];
     case 'api_key':
-      return [access.kind, access.scope].filter(Boolean).join(' ');
+      return ['API key', access.scope ? `scope \`${access.scope}\`` : 'any scope', "the key's row"];
     default:
-      return String(access?.kind);
+      throw new Error('This route does not declare who may call it');
   }
 }
+
+/** The rows of the table in a Markdown text, without its two header lines. */
+function tableRows(markdown: string): string[][] {
+  return markdown
+    .split('\n')
+    .filter((line) => line.startsWith('|'))
+    .slice(2)
+    .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+}
+
+const byRoute = (rows: string[][]) => [...rows].sort((a, b) => a[0]!.localeCompare(b[0]!));
+
+describe('routes', () => {
+  let t: TestApp;
+  let routes: Route[];
+  beforeAll(async () => {
+    t = await startApp({}, [DiscoveryModule]);
+    routes = routesOf(t);
+  });
+  afterAll(() => t.app.close());
+
+  it('are exactly those in docs/route-matrix.md, with the same four answers', () => {
+    const documented = tableRows(readFileSync(MATRIX, 'utf8'));
+    for (const row of documented) {
+      expect(row).toHaveLength(4);
+      expect(row).not.toContain('');
+    }
+    expect(byRoute(documented)).toEqual(byRoute(routes.map(rowOf)));
+  });
+
+  it('are all found: Express answers no others', () => {
+    expect(expressRoutes(t).sort()).toEqual(routes.map(({ name }) => name).sort());
+  });
+
+  it('take an API key under /v1 and nowhere else', () => {
+    for (const { name, access } of routes) {
+      expect([name, access?.kind === 'api_key']).toEqual([name, name.includes(' /v1/')]);
+    }
+  });
+});

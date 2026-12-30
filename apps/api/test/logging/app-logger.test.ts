@@ -16,7 +16,7 @@ const COOKIE = 'tf_access=session-jwt; tf_refresh=refresh-secret; other=other-co
 class CarelessController {
   private readonly logger = new Logger('Careless');
 
-  @Public()
+  @Public('none')
   @Get()
   log(@Req() req: Request) {
     const { headers, rawHeaders, cookies } = req;

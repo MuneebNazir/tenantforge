@@ -35,7 +35,7 @@ export class AuthController {
     private readonly context: RequestContext,
   ) {}
 
-  @Public()
+  @Public('none')
   @Post('signup')
   async signup(
     @Body({ schema: signupSchema }) body: SignupInput,
@@ -46,7 +46,7 @@ export class AuthController {
     return { user };
   }
 
-  @Public()
+  @Public('own_memberships')
   @Post('login')
   @HttpCode(200)
   async login(
@@ -60,7 +60,7 @@ export class AuthController {
     return { user };
   }
 
-  @Public()
+  @Public('own_memberships')
   @Post('refresh')
   @HttpCode(204)
   async refresh(
@@ -79,7 +79,7 @@ export class AuthController {
   }
 
   /** Works from the refresh token alone, so it succeeds after the access token has expired. */
-  @Public()
+  @Public('none')
   @Post('logout')
   @HttpCode(204)
   async logout(
@@ -93,14 +93,14 @@ export class AuthController {
     this.cookies.clear(response);
   }
 
-  @LoginOnly()
+  @LoginOnly('own_memberships')
   @Get('me')
   me(): Promise<MeResponse> {
     return this.auth.me(this.context.login);
   }
 
   /** The id in the body only selects one of the user's own memberships. */
-  @LoginOnly()
+  @LoginOnly('requested_membership')
   @Post('switch-tenant')
   @HttpCode(200)
   async switchTenant(

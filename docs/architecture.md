@@ -212,40 +212,20 @@ Every route declares one access rule, and a route without one is refused:
 
 | Decorator | Who |
 | --- | --- |
-| `@Public()` | Anyone |
-| `@LoginOnly()` | Any signed-in user, also without a workspace |
+| `@Public(tenant)` | Anyone |
+| `@LoginOnly(tenant)` | Any signed-in user, also without a workspace |
 | `@MemberOnly()` | Any member of the active tenant |
 | `@RequirePermission(p)` | Members of the active tenant whose role has `p` |
 | `@ApiKeyOnly()` | Any valid API key |
 | `@RequireScope(s)` | API keys with the scope `s` |
 
+The first two have no tenant context, so they state where the route gets a tenant from: `none`, `own_memberships`,
+`requested_membership`, `invitation` or `new`. In the others the guard has set it.
+
 ### Routes
 
-| Route | Access |
-| --- | --- |
-| `GET /health` | public |
-| `POST /auth/signup`, `/auth/login`, `/auth/refresh`, `/auth/logout` | public |
-| `GET /auth/me`, `POST /auth/switch-tenant` | login |
-| `GET /workspaces`, `POST /workspaces` | login |
-| `PATCH /workspaces/current` | `tenant:update` |
-| `GET /members` | `members:read` |
-| `PATCH /members/:userId`, `DELETE /members/:userId` | `members:update`, `members:remove` |
-| `POST /members/leave` | member |
-| `GET /invitations` | `invitations:read` |
-| `POST /invitations`, `POST /invitations/:id/resend` | `invitations:create` |
-| `DELETE /invitations/:id` | `invitations:revoke` |
-| `GET /invitations/preview?token=` | public |
-| `POST /invitations/accept` | login |
-| `/projects`: list, get, create, update, delete | `projects:read`, `:create`, `:update`, `:delete` |
-| `GET /audit-log?limit=&cursor=` | `audit_log:read` |
-| `/api-keys`: list, create | `api_keys:read`, `:create` |
-| `POST /api-keys/:id/rotate`, `DELETE /api-keys/:id` | `api_keys:rotate`, `api_keys:revoke` |
-| `GET /usage?range=1h\|24h`, `GET /usage/live` | `usage:read` |
-| `GET /v1/ping` | API key |
-| `/v1/projects`: list, get | API key, `projects:read` |
-| `/v1/projects`: create, update, delete | API key, `projects:write` |
-
-`test/routes.test.ts` compares this list with the running API.
+[route-matrix.md](route-matrix.md) lists every route with its auth, permission or scope, and where its tenant comes
+from. `test/routes.test.ts` compares it with the running API.
 
 ## Members and owners
 
