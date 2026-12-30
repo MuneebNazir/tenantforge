@@ -1,6 +1,7 @@
 import { inspect } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import { Controller, Get, Logger, Module, Req } from '@nestjs/common';
+import { PROXY_SECRET_HEADER } from '@tenantforge/shared';
 import type { Request } from 'express';
 import request from 'supertest';
 import { Public } from '../../src/context/access.js';
@@ -8,7 +9,7 @@ import { AppLogger, maskSecrets } from '../../src/logging/app-logger.js';
 import { startApp, type TestApp } from '../helpers/app.js';
 
 const KEY = `tf_live_${'Ab1'.repeat(14)}Z`;
-const SECRETS = [KEY, 'session-jwt', 'refresh-secret', 'other-cookie'];
+const SECRETS = [KEY, 'session-jwt', 'refresh-secret', 'other-cookie', 'proxy-secret-value'];
 const COOKIE = 'tf_access=session-jwt; tf_refresh=refresh-secret; other=other-cookie';
 
 /** Logs a request in every way someone might while debugging. */
@@ -25,6 +26,7 @@ class CarelessController {
     this.logger.warn(`headers: ${JSON.stringify(headers)}`);
     this.logger.warn(inspect(headers));
     this.logger.debug(`Authorization: ${headers.authorization}\nCookie: ${headers.cookie}`);
+    this.logger.debug(`${PROXY_SECRET_HEADER}: ${String(headers[PROXY_SECRET_HEADER])}`);
     this.logger.error(new Error(`refused ${headers.authorization}`));
     this.logger.error('failed', new Error(`refused ${headers.cookie}`).stack);
     this.logger.log(req);
@@ -58,12 +60,13 @@ describe('log redaction', () => {
     const response = await request(t.url)
       .get('/careless')
       .set('Authorization', `Bearer ${KEY}`)
-      .set('Cookie', COOKIE);
+      .set('Cookie', COOKIE)
+      .set(PROXY_SECRET_HEADER, 'proxy-secret-value');
     expect(response.status).toBe(500);
 
     const output = written.join('');
-    // The rest of each entry is still there: eight deliberate ones and the error filter's.
-    expect(output.match(/\[Careless\]/g)).toHaveLength(8);
+    // The rest of each entry is still there: nine deliberate ones and the error filter's.
+    expect(output.match(/\[Careless\]/g)).toHaveLength(9);
     expect(output).toContain('[ErrorFilter]');
     expect(output).toContain('accept-encoding');
     expect(output).toContain('[REDACTED]');

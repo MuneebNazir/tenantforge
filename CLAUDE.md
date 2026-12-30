@@ -55,7 +55,7 @@ apps/api/drizzle/        migrations: generated, plus hand-written grants and fun
 apps/api/scripts/        migrate and seed
 apps/api/test/           integration tests; helpers/ has the test app and database helpers
 apps/web/src/            Next.js App Router; components/ui is shadcn/ui
-apps/web/src/proxy.ts    runs before every page: no session cookie, no page
+apps/web/src/proxy.ts    runs before every page (no session cookie, no page) and every /api request (who is calling)
 apps/web/src/lib/        api.ts and session.ts for the browser, server/api.ts for server components
 apps/web/e2e/            browser tests; support/ starts from a freshly seeded test database;
                          screenshots/ is a Playwright project of its own
@@ -108,4 +108,5 @@ docker/postgres/init/    roles, databases and default privileges (runs on an emp
 - In the web app, call the API with `getData` in server components and `api` in the browser. Both handle a
   401. Refresh a session only through `ensureSession`: two refreshes at once end it.
 - `next build` saves `API_INTERNAL_URL` as the destination of `/api/*`, so set it for the build as well.
+- Take a caller's address from `ClientAddress`, never from `request.ip` or a header.
 - Dependency install scripts are blocked; allow one in `pnpm-workspace.yaml` only if it is needed.

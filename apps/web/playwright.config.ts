@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { API_DIR, API_ENV, API_PORT, WEB_URL } from './e2e/support/env';
+import { API_DIR, API_ENV, API_PORT, WEB_ENV, WEB_URL } from './e2e/support/env';
 
 /**
  * Browser tests against the built API and the built web app, on their usual ports. `pnpm test:e2e`
@@ -42,6 +42,7 @@ export default defineConfig({
     {
       name: 'web',
       command: 'node scripts/next.mjs start',
+      env: WEB_ENV,
       url: WEB_URL,
       reuseExistingServer: false,
       gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },

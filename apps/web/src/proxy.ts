@@ -1,16 +1,29 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { PATH_HEADER, SESSION_COOKIE } from './lib/constants';
 import { withNext } from './lib/safe-path';
+import { forwardedHeaders, forwardingConfig } from './lib/server/forward';
 
 const PUBLIC = /^\/(?:login|signup|session\/refresh|invite\/[^/]+)$/;
+const API = /^\/api(?=\/|$)/;
+
+const forwarding = forwardingConfig(process.env);
 
 /**
- * Runs before every page. Sends visitors without a session cookie to the login page. It does not
- * judge the cookie: the API does that when the page asks for its data, and src/lib/server/api.ts
- * deals with the answer.
+ * Runs before every page and every /api request.
+ *
+ * /api/*: next.config.ts forwards it to the API. This tells the API who is calling, and drops what
+ * the browser claims about that.
+ *
+ * Pages: sends visitors without a session cookie to the login page. It does not judge the cookie: the
+ * API does that when the page asks for its data, and src/lib/server/api.ts deals with the answer.
  */
 export function proxy(request: NextRequest): NextResponse {
   const { pathname, searchParams } = request.nextUrl;
+  if (API.test(pathname)) {
+    const headers = forwardedHeaders(request.headers, forwarding);
+    return NextResponse.next({ request: { headers } });
+  }
+
   const query = new URLSearchParams(searchParams);
   query.delete('_rsc');
   const path = query.size > 0 ? `${pathname}?${query.toString()}` : pathname;
@@ -25,6 +38,6 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  // Everything except /api, which is forwarded as it is, and files.
-  matcher: ['/((?!api/|api$|_next/|icon.svg|favicon.ico).*)'],
+  // Everything except files.
+  matcher: ['/((?!_next/|icon.svg|favicon.ico).*)'],
 };

@@ -39,6 +39,8 @@ export function useTestEnvironment() {
     ALLOWED_ORIGINS: 'http://web.test,http://other-web.test',
     REFRESH_COOKIE_PATH: '/auth',
     WEB_URL: 'http://web.test',
+    TRUST_PROXY_HOPS: '',
+    WEB_PROXY_SECRET: '',
     MAIL_FROM: 'TenantForge <no-reply@tenantforge.test>',
     // Empty: the real plan limits, unless a test starts the app with others.
     RATE_LIMIT_FREE: '',

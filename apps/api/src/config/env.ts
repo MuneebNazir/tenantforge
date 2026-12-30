@@ -17,6 +17,11 @@ const optionalCount = z.preprocess(
   z.coerce.number().int().min(1).optional(),
 );
 
+const optionalSecret = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.string().min(32).optional(),
+);
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -31,6 +36,13 @@ const envSchema = z
     REFRESH_COOKIE_PATH: z.string().startsWith('/').default('/auth'),
     /** Where the dashboard is served, for links in emails. */
     WEB_URL: z.string().refine(isWebOrigin, 'Use http(s)://host[:port], without a path'),
+    /**
+     * How many proxies in front of the API add an address to X-Forwarded-For. 0 trusts none. Never
+     * more than there are, or a client can choose its own address.
+     */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(9).default(0),
+    /** Lets the web app, which has the same value, say who is calling through it. */
+    WEB_PROXY_SECRET: optionalSecret,
     SMTP_URL: z.url({ protocol: /^smtps?$/ }),
     MAIL_FROM: z.string().min(1),
     /** These replace the plan limits of /v1 in packages/shared, and their 60-second window. */

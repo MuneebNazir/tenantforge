@@ -1,12 +1,14 @@
 import 'reflect-metadata';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { INestApplication, Type } from '@nestjs/common';
+import type { Type } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { API_KEY_SCOPES, type ApiKeyScope, type IssuedApiKey } from '@tenantforge/shared';
 import request, { type Response } from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { ENV, type Env, loadEnv } from '../../src/config/env.js';
+import { configureApp } from '../../src/configure-app.js';
 import { type Mail, Mailer } from '../../src/mail/mailer.js';
 
 /** In ALLOWED_ORIGINS for tests; see setup/test-env.mjs. */
@@ -45,7 +47,8 @@ export async function startApp(env: Partial<Env> = {}, extra: Type[] = []) {
     .overrideProvider(Mailer)
     .useValue(mailbox)
     .compile();
-  const app = moduleRef.createNestApplication<INestApplication<Server>>();
+  const app = moduleRef.createNestApplication<NestExpressApplication<Server>>();
+  configureApp(app);
   await app.listen(0, '127.0.0.1');
   const url = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
 

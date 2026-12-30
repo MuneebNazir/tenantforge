@@ -1,10 +1,11 @@
 import { ConsoleLogger } from '@nestjs/common';
+import { PROXY_SECRET_HEADER } from '@tenantforge/shared';
 
-const SECRET_HEADERS = ['authorization', 'cookie', 'set-cookie'];
+const SECRET_HEADERS = ['authorization', 'cookie', 'set-cookie', PROXY_SECRET_HEADER];
 
 /**
- * The logger of the running API. It masks the Authorization and Cookie headers, session cookies and
- * API keys in everything it prints: as properties of a logged object, and inside text and stacks.
+ * The logger of the running API. It masks the Authorization and Cookie headers, the secret of the
+ * web app, session cookies and API keys in everything it prints: as properties of a logged object, and inside text and stacks.
  */
 export class AppLogger extends ConsoleLogger {
   constructor() {
@@ -30,7 +31,7 @@ const MASK = '[REDACTED]';
 export function maskSecrets(text: string): string {
   return text
     .replace(
-      /\b(authorization|(?:set-)?cookie)(["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\r\n]+)/gi,
+      /\b(authorization|(?:set-)?cookie|x-tenantforge-proxy-secret)(["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\r\n]+)/gi,
       `$1$2${MASK}`,
     )
     .replace(/\b(Bearer\s+)[^\s"',]+/gi, `$1${MASK}`)

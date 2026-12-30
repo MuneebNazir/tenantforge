@@ -5,6 +5,7 @@ import { RateLimitGuard } from '../rate-limit/rate-limit.guard.js';
 import { RateLimitModule } from '../rate-limit/rate-limit.module.js';
 import { UsageModule } from '../usage/usage.module.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
+import { ClientAddress } from './client-address.js';
 import { ApiKeyAuthenticator } from './api-key-authenticator.js';
 import { AccessTokenService } from './access-token.service.js';
 import { AuthController } from './auth.controller.js';
@@ -29,6 +30,7 @@ import { SessionCookies } from './session-cookies.js';
     ApiKeyAuthenticator,
     AuthService,
     LoginLimiter,
+    ClientAddress,
     RefreshTokenService,
     SessionCookies,
   ],

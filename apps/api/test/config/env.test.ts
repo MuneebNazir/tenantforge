@@ -41,6 +41,18 @@ describe('environment', () => {
     }
   });
 
+  it('trusts no proxy unless told how many there are', () => {
+    expect(parseEnv(valid)).toMatchObject({ TRUST_PROXY_HOPS: 0 });
+    expect(parseEnv(valid).WEB_PROXY_SECRET).toBeUndefined();
+    const empty = parseEnv({ ...valid, TRUST_PROXY_HOPS: '', WEB_PROXY_SECRET: '' });
+    expect([empty.TRUST_PROXY_HOPS, empty.WEB_PROXY_SECRET]).toEqual([0, undefined]);
+    expect(parseEnv({ ...valid, TRUST_PROXY_HOPS: '2' }).TRUST_PROXY_HOPS).toBe(2);
+    for (const TRUST_PROXY_HOPS of ['true', '-1', '1.5', 'loopback']) {
+      expect(() => parseEnv({ ...valid, TRUST_PROXY_HOPS })).toThrow(/TRUST_PROXY_HOPS/);
+    }
+    expect(() => parseEnv({ ...valid, WEB_PROXY_SECRET: 'too-short' })).toThrow(/WEB_PROXY_SECRET/);
+  });
+
   it('waits 100 ms for Redis in production, whatever the environment says', () => {
     expect(parseEnv({ ...valid, REDIS_DEADLINE_MS: '' }).REDIS_DEADLINE_MS).toBeUndefined();
     expect(() => parseEnv({ ...valid, REDIS_DEADLINE_MS: '5000' })).toThrow(/REDIS_DEADLINE_MS/);

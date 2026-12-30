@@ -16,11 +16,32 @@ rewrite forwards that to `API_INTERNAL_URL` without the prefix. Headers and cook
 `Origin`, `Set-Cookie`, `X-RateLimit-*` and `Retry-After`. Nothing outside `/api` is forwarded.
 `next build` writes `API_INTERNAL_URL` into the build, so changing it needs a new build.
 
-**The API does not see who is calling through the web app.** Every forwarded request comes from the address of
-the web server, and Next.js passes on an `X-Forwarded-For` header that the browser sent, without checking or
-adding to it. `trust proxy` is off, so the API ignores that header. Until this is settled for deployment, the
-login limit is per email only for everyone who uses the dashboard: 5 attempts by anyone block that email for up
-to 15 minutes. Turning `trust proxy` on without changing the forwarding would let a client pick its own address.
+### Whose address the API sees
+
+A login is limited per address and email. Every request from the dashboard reaches the API from the web server,
+so the web app has to say who is behind it:
+
+```
+browser -> the host's edge -> Next.js -> API
+           adds the address   src/proxy.ts takes that       believes the address
+           to the end of      entry and sends it on with    only next to the
+           X-Forwarded-For    WEB_PROXY_SECRET              right secret
+```
+
+- Next.js passes on an `X-Forwarded-For` that a browser sent, and the API is public too, for `/v1`. So the API
+  never takes the visitor's address from that header alone. `src/proxy.ts` counts `WEB_TRUSTED_PROXY_HOPS` entries
+  from the right, where the host's own proxies write, and removes every address header the browser sent.
+- It sends the address as `x-tenantforge-client-ip`, with `x-tenantforge-proxy-secret`. The API
+  (`auth/client-address.ts`) compares the secret in constant time. A wrong or missing one means that the header is
+  ignored. Neither header reaches the browser, and `AppLogger` masks the secret.
+- For callers that reach the API directly, `TRUST_PROXY_HOPS` is Express's `trust proxy`, as a number. `true` is
+  refused, since it would take the address from the client.
+- IPv6 addresses count per /64, the block that one customer usually gets.
+
+**Nothing is trusted by default.** Without these settings the API sees the web server's address, so the login limit
+is per email only for everyone who uses the dashboard: 5 attempts by anyone block that email for up to 15 minutes.
+With them, only the address that made the attempts is blocked. What remains: someone with many addresses gets 5
+attempts from each. A number of hops higher than the real one lets a visitor choose their address.
 
 ## Database roles
 
@@ -313,7 +334,7 @@ nothing, so retrying does not postpone the recovery.
 | --- | --- | --- |
 | `/v1`: 20 a minute on FREE, 100 on PRO | Tenant, all its keys together | Lets the request through |
 | Dashboard routes that need a login: 300 a minute | User | Lets the request through |
-| Login: 5 attempts in 15 minutes, successful ones included | IP address and email | 503 `LOGIN_UNAVAILABLE` |
+| Login: 5 attempts in 15 minutes, successful ones included | Address (see [Whose address the API sees](#whose-address-the-api-sees)) and email | 503 `LOGIN_UNAVAILABLE` |
 
 - Over the limit is 429 `rate_limited`, with `Retry-After` in whole seconds, rounded up.
 - Every `/v1` response to a valid key has `X-RateLimit-Limit`, `X-RateLimit-Remaining` and

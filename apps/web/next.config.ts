@@ -11,7 +11,8 @@ const config: NextConfig = {
   poweredByHeader: false,
 
   // The browser reaches the API only through here, so its cookies belong to this origin.
-  // `next build` saves the destination: set API_INTERNAL_URL for the build too.
+  // `next build` saves the destination: set API_INTERNAL_URL for the build too. src/proxy.ts sets the
+  // headers. It does not do the rewriting, because Next.js then tells the browser the destination.
   rewrites: () =>
     Promise.resolve([{ source: '/api/:path*', destination: `${API_INTERNAL_URL}/:path*` }]),
 
