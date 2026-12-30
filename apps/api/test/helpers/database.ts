@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { Role } from '@tenantforge/shared';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Client } from 'pg';
 import { requireEnv } from '../../src/config/env-file.js';
 import { auditLog, memberships, tenants } from '../../src/db/schema.js';
+
+export type MigratorTx = Parameters<Parameters<NodePgDatabase['transaction']>[0]>[0];
 
 /** Runs `fn` as tf_migrator, which sees every tenant: for arranging data and checking results. */
 export async function asMigrator<T>(fn: (db: NodePgDatabase) => Promise<T>): Promise<T> {
@@ -65,4 +68,53 @@ export async function auditEntries(tenantId: string) {
       .where(eq(auditLog.tenantId, tenantId))
       .orderBy(asc(auditLog.createdAt)),
   );
+}
+
+/** Each user's role in a tenant. */
+export async function rolesIn(tenantId: string): Promise<Record<string, Role>> {
+  const rows = await asMigrator((db) =>
+    db
+      .select({ userId: memberships.userId, role: memberships.role })
+      .from(memberships)
+      .where(eq(memberships.tenantId, tenantId)),
+  );
+  return Object.fromEntries(rows.map((row) => [row.userId, row.role]));
+}
+
+/**
+ * Makes requests race for certain. Holds a lock on the rows `lock` selects, starts the requests,
+ * waits until each one is blocked in its own database connection, then lets them all go at once.
+ */
+export async function raceForLock<T>(
+  lock: (tx: MigratorTx) => Promise<unknown>,
+  requests: (() => PromiseLike<T>)[],
+): Promise<T[]> {
+  // tf_app may read the wait state of its own sessions only, so this looks as tf_app.
+  const observer = new Client({ connectionString: requireEnv('DATABASE_URL') });
+  await observer.connect();
+  try {
+    return await asMigrator(async (db) => {
+      const running = await db.transaction(async (tx) => {
+        await lock(tx);
+        const started = Promise.all(requests.map((send) => send()));
+        started.catch(() => undefined); // Reported by the await below.
+        const deadline = Date.now() + 5_000;
+        for (;;) {
+          const { rows } = await drizzle(observer).execute(sql`
+            select pid from pg_stat_activity
+            where datname = current_database() and usename = 'tf_app' and wait_event_type = 'Lock'`);
+          if (rows.length === requests.length) break;
+          if (Date.now() > deadline) {
+            throw new Error(`Only ${rows.length} of ${requests.length} requests were blocked`);
+          }
+          await sleep(5);
+        }
+        // Wrapped, because returning the promise itself would wait for it before the commit.
+        return { started };
+      });
+      return running.started;
+    });
+  } finally {
+    await observer.end();
+  }
 }

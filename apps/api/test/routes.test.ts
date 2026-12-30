@@ -22,6 +22,10 @@ const ROUTES = {
   'GET /workspaces': 'login',
   'POST /workspaces': 'login',
   'PATCH /workspaces/current': 'tenant:update',
+  'GET /members': 'members:read',
+  'PATCH /members/:userId': 'members:update',
+  'DELETE /members/:userId': 'members:remove',
+  'POST /members/leave': 'member',
 };
 
 it('exposes exactly the expected routes, each with its access rule', () => {

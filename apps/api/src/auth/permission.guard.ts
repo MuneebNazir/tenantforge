@@ -1,12 +1,7 @@
-import {
-  type CanActivate,
-  type ExecutionContext,
-  ForbiddenException,
-  Injectable,
-} from '@nestjs/common';
+import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { hasPermission } from '@tenantforge/shared';
 import { ACCESS, type Access } from '../context/access.js';
+import { assertPermission } from '../context/assert-permission.js';
 import { RequestContext } from '../context/request-context.js';
 
 /** Enforces @RequirePermission() with the matrix in packages/shared. Runs after the AuthGuard. */
@@ -22,13 +17,8 @@ export class PermissionGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
-    if (
-      access.kind === 'permission' &&
-      !hasPermission(this.context.principal.role, access.permission)
-    ) {
-      throw new ForbiddenException('Your role does not allow this', {
-        errorCode: 'PERMISSION_DENIED',
-      });
+    if (access.kind === 'permission') {
+      assertPermission(this.context.principal.role, access.permission);
     }
     return true;
   }

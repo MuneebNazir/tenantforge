@@ -80,6 +80,18 @@ export const membershipSchema = z.object({
 });
 export type Membership = z.infer<typeof membershipSchema>;
 
+export const memberSchema = z.object({
+  userId: idSchema,
+  email: emailSchema,
+  name: nameSchema,
+  role: roleSchema,
+  joinedAt: z.iso.datetime(),
+});
+export type Member = z.infer<typeof memberSchema>;
+
+export const changeRoleSchema = z.object({ role: roleSchema });
+export type ChangeRoleInput = z.infer<typeof changeRoleSchema>;
+
 export const projectSchema = z.object({
   id: idSchema,
   tenantId: idSchema,
