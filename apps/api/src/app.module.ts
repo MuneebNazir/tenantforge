@@ -10,6 +10,7 @@ import { HttpModule } from './http/http.module.js';
 import { InvitationsModule } from './invitations/invitations.module.js';
 import { MembersModule } from './members/members.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
+import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { V1Module } from './v1/v1.module.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
@@ -19,6 +20,7 @@ import { WorkspacesModule } from './workspaces/workspaces.module.js';
     ConfigModule,
     DbModule,
     RedisModule,
+    RateLimitModule,
     ContextModule,
     HttpModule,
     AuditModule,

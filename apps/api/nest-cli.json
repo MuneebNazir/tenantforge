@@ -3,6 +3,8 @@
   "sourceRoot": "src",
   "compilerOptions": {
     "tsConfigPath": "tsconfig.build.json",
-    "deleteOutDir": true
+    "deleteOutDir": true,
+    "assets": ["redis/lua/*.lua"],
+    "watchAssets": true
   }
 }

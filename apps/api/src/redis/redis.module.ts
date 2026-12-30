@@ -2,6 +2,7 @@ import { Global, Inject, Logger, Module, type OnApplicationShutdown } from '@nes
 import { Redis } from 'ioredis';
 import { ENV, type Env } from '../config/env.js';
 import { FastRedis } from './fast-redis.js';
+import { defineSlidingWindow } from './lua/sliding-window.js';
 import { REDIS } from './redis.token.js';
 
 const logger = new Logger('Redis');
@@ -25,6 +26,7 @@ async function connect(url: string): Promise<Redis> {
     maintNotifications: 'disabled',
     lazyConnect: true,
   });
+  defineSlidingWindow(redis);
   redis.on('error', (error: Error) => logger.error(error.message || error.name));
   // Waits for the first attempt, so the first request finds a connection. The API starts either way.
   await redis.connect().catch(() => undefined);
