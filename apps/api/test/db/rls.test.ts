@@ -27,7 +27,9 @@ describe('row-level security, as tf_app', () => {
 
   it('runs these tests as tf_app', async () => {
     const { rows } = await raw.execute(sql`select current_user, current_database()`);
-    expect(rows).toEqual([{ current_user: 'tf_app', current_database: 'tenantforge_test' }]);
+    const database = new URL(requireEnv('DATABASE_URL')).pathname.slice(1);
+    expect(database).toMatch(/_test$/);
+    expect(rows).toEqual([{ current_user: 'tf_app', current_database: database }]);
   });
 
   describe('without a tenant', () => {

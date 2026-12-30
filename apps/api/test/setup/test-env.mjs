@@ -1,6 +1,9 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+// Looking up "localhost" can take 5 seconds on macOS, which is as long as a test may take.
+const LOCALHOST = /(?<=\/\/|@)localhost\b/;
+
 /**
  * Points the service URLs at the TEST_* values, so nothing in a test run can reach the development
  * database.
@@ -9,6 +12,11 @@ export function useTestEnvironment() {
   const envFile = resolve(import.meta.dirname, '../../../../.env');
   if (existsSync(envFile)) {
     process.loadEnvFile(envFile);
+  }
+  for (const [name, value] of Object.entries(process.env)) {
+    if (name.startsWith('TEST_')) {
+      process.env[name] = value.replace(LOCALHOST, '127.0.0.1');
+    }
   }
   for (const name of ['DATABASE_URL', 'MIGRATION_DATABASE_URL', 'REDIS_URL', 'SMTP_URL']) {
     const value = process.env[`TEST_${name}`];
