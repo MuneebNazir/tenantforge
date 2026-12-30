@@ -19,6 +19,9 @@ const ROUTES = {
   'POST /auth/logout': 'public',
   'GET /auth/me': 'login',
   'POST /auth/switch-tenant': 'login',
+  'GET /workspaces': 'login',
+  'POST /workspaces': 'login',
+  'PATCH /workspaces/current': 'tenant:update',
 };
 
 it('exposes exactly the expected routes, each with its access rule', () => {

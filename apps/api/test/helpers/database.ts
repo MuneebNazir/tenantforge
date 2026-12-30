@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { Role } from '@tenantforge/shared';
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Client } from 'pg';
 import { requireEnv } from '../../src/config/env-file.js';
-import { memberships, tenants } from '../../src/db/schema.js';
+import { auditLog, memberships, tenants } from '../../src/db/schema.js';
 
 /** Runs `fn` as tf_migrator, which sees every tenant: for arranging data and checking results. */
 export async function asMigrator<T>(fn: (db: NodePgDatabase) => Promise<T>): Promise<T> {
@@ -50,3 +50,19 @@ export async function removeMembership(tenantId: string, userId: string): Promis
 
 const membership = (tenantId: string, userId: string) =>
   and(eq(memberships.tenantId, tenantId), eq(memberships.userId, userId));
+
+/** A tenant's audit entries, oldest first. */
+export async function auditEntries(tenantId: string) {
+  return asMigrator((db) =>
+    db
+      .select({
+        action: auditLog.action,
+        actorUserId: auditLog.actorUserId,
+        targetId: auditLog.targetId,
+        metadata: auditLog.metadata,
+      })
+      .from(auditLog)
+      .where(eq(auditLog.tenantId, tenantId))
+      .orderBy(asc(auditLog.createdAt)),
+  );
+}

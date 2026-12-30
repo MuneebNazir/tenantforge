@@ -65,6 +65,13 @@ export type MeResponse = z.infer<typeof meResponseSchema>;
 export const switchTenantSchema = z.object({ tenantId: idSchema });
 export type SwitchTenantInput = z.infer<typeof switchTenantSchema>;
 
+/** Without a slug, one is made from the name. */
+export const createWorkspaceSchema = z.object({ name: nameSchema, slug: slugSchema.optional() });
+export type CreateWorkspaceInput = z.infer<typeof createWorkspaceSchema>;
+
+export const renameWorkspaceSchema = z.object({ name: nameSchema });
+export type RenameWorkspaceInput = z.infer<typeof renameWorkspaceSchema>;
+
 export const membershipSchema = z.object({
   tenantId: idSchema,
   userId: idSchema,
