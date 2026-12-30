@@ -12,6 +12,7 @@ import type {
   CreateInvitationInput,
   Invitation,
   InvitationPreview,
+  IssuedInvitation,
   Role,
   WorkspaceMembership,
 } from '@tenantforge/shared';
@@ -71,7 +72,7 @@ export class InvitationsService {
     });
   }
 
-  async create({ email, role }: CreateInvitationInput): Promise<Invitation> {
+  async create({ email, role }: CreateInvitationInput): Promise<IssuedInvitation> {
     const issued = await this.tenantDb.runAsUser(async (tx, principal) => {
       const { tenantId, userId } = principal;
       assertMayInvite(principal, role);
@@ -114,7 +115,7 @@ export class InvitationsService {
   }
 
   /** Replaces the invitation with a new one, so the old link stops working. */
-  async resend(id: string): Promise<Invitation> {
+  async resend(id: string): Promise<IssuedInvitation> {
     const issued = await this.tenantDb.runAsUser(async (tx, principal) => {
       const { email, role } = await this.closePending(tx, principal, id);
       const issued = await this.issue(tx, principal, email, role);
@@ -249,8 +250,11 @@ export class InvitationsService {
     return invitation;
   }
 
-  /** Runs after the commit: a slow mail server must not hold a transaction open. */
-  private async deliver({ invitation, tenantName, token }: Issued): Promise<Invitation> {
+  /**
+   * Runs after the commit: a slow mail server must not hold a transaction open. The caller gets the
+   * link too, this once, to pass it on in another way.
+   */
+  private async deliver({ invitation, tenantName, token }: Issued): Promise<IssuedInvitation> {
     const { email: to, role, expiresAt } = invitation;
     const link = `${this.env.WEB_URL}/invite/${token}`;
     try {
@@ -264,7 +268,7 @@ export class InvitationsService {
         { errorCode: 'EMAIL_NOT_SENT' },
       );
     }
-    return toResponse(invitation);
+    return { ...toResponse(invitation), link };
   }
 }
 

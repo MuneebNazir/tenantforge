@@ -7,6 +7,7 @@ import {
   type InvitationPreview,
   type InvitationTokenInput,
   invitationTokenSchema,
+  type IssuedInvitation,
   type WorkspaceMembership,
 } from '@tenantforge/shared';
 import { LoginOnly, Public, RequirePermission } from '../context/access.js';
@@ -28,9 +29,10 @@ export class InvitationsController {
 
   @RequirePermission('invitations:create')
   @Post()
+  @Header('Cache-Control', 'no-store')
   create(
     @Body({ schema: createInvitationSchema }) body: CreateInvitationInput,
-  ): Promise<Invitation> {
+  ): Promise<IssuedInvitation> {
     return this.invitations.create(body);
   }
 
@@ -56,7 +58,8 @@ export class InvitationsController {
   @RequirePermission('invitations:create')
   @Post(':id/resend')
   @HttpCode(200)
-  resend(@Param('id', { schema: idSchema }) id: string): Promise<Invitation> {
+  @Header('Cache-Control', 'no-store')
+  resend(@Param('id', { schema: idSchema }) id: string): Promise<IssuedInvitation> {
     return this.invitations.resend(id);
   }
 

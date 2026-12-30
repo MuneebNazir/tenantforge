@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
-import type { Invitation, Role } from '@tenantforge/shared';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { Logger } from '@nestjs/common';
+import type { Invitation, IssuedInvitation, Role } from '@tenantforge/shared';
 import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { hashSecretToken } from '../../src/auth/secret-token.js';
 import { invitations, memberships } from '../../src/db/schema.js';
+import { AppLogger } from '../../src/logging/app-logger.js';
 import { type Agent, startApp, switchTo, type TestApp } from '../helpers/app.js';
 import {
   addTenant,
@@ -47,7 +49,10 @@ describe('invitations', () => {
 
   async function invite(agent: Agent, email = GUEST, role: Role = 'MEMBER') {
     const response = await agent.post('/invitations').send({ email, role }).expect(201);
-    return { invitation: response.body as Invitation, token: mailedToken() };
+    const { link, ...invitation } = response.body as IssuedInvitation;
+    const token = mailedToken();
+    expect(link).toBe(`http://web.test/invite/${token}`);
+    return { invitation, token };
   }
 
   const accept = (agent: Agent, token: string) => agent.post('/invitations/accept').send({ token });
@@ -67,7 +72,8 @@ describe('invitations', () => {
         .post('/invitations')
         .send({ email: 'Guest@Example.TEST', role: 'ADMIN' });
       expect(response.status).toBe(201);
-      const invitation = response.body as Invitation;
+      expect(response.headers['cache-control']).toBe('no-store');
+      const { link, ...invitation } = response.body as IssuedInvitation;
       expect(invitation).toEqual({
         id: expect.any(String),
         email: GUEST,
@@ -83,6 +89,7 @@ describe('invitations', () => {
       expect(t.mailbox.mails).toHaveLength(1);
       expect(t.mailbox.mails[0]).toMatchObject({ to: GUEST, subject: 'Join Acme on TenantForge' });
       const token = mailedToken();
+      expect(link).toBe(`http://web.test/invite/${token}`);
       expect(Buffer.from(token, 'base64url')).toHaveLength(32);
       const [row] = await asMigrator((db) => db.select().from(invitations));
       expect(row?.tokenHash).toBe(hashSecretToken(token));
@@ -96,7 +103,7 @@ describe('invitations', () => {
           metadata: { email: GUEST, role: 'ADMIN' },
         },
       ]);
-      expect(JSON.stringify([response.body, audit])).not.toContain(token);
+      expect(JSON.stringify([invitation, audit])).not.toContain(token);
     });
 
     it('escapes the workspace name in the HTML', async () => {
@@ -204,13 +211,54 @@ describe('invitations', () => {
       const response = await inviter.agent.post(`/invitations/${invitation.id}/resend`);
       expect(response.status).toBe(200);
       expect(response.body).toMatchObject({ email: GUEST, role: 'ADMIN' });
+      expect(response.headers['cache-control']).toBe('no-store');
       const newToken = mailedToken();
+      expect((response.body as IssuedInvitation).link).toBe(`http://web.test/invite/${newToken}`);
       expect(newToken).not.toBe(oldToken);
 
       const guest = await t.signUp(GUEST);
       expect((await accept(guest.agent, oldToken)).status).toBe(410);
       expect((await accept(guest.agent, newToken)).status).toBe(200);
       expect((await rolesIn(tenant.id))[guest.userId]).toBe('ADMIN');
+    });
+
+    it('gives the link only in the answers to create and resend, and never logs it', async () => {
+      const { tenant, inviter } = await workspace();
+      const written: string[] = [];
+      Logger.overrideLogger(new AppLogger());
+      for (const stream of [process.stdout, process.stderr]) {
+        jest.spyOn(stream, 'write').mockImplementation((chunk) => {
+          written.push(String(chunk));
+          return true;
+        });
+      }
+      const tokens: string[] = [];
+      try {
+        const { invitation, token } = await invite(inviter.agent);
+        const response = await inviter.agent.post(`/invitations/${invitation.id}/resend`).expect(200);
+        const resent = response.body as IssuedInvitation;
+        tokens.push(token, resent.link.split('/').at(-1)!);
+        // A failure is logged, so it shows that the output is being captured.
+        t.mailbox.failing = true;
+        const failed = await inviter.agent.post(`/invitations/${resent.id}/resend`).expect(502);
+        expect(failed.text).not.toContain('/invite/');
+      } finally {
+        jest.restoreAllMocks();
+        Logger.overrideLogger(false);
+      }
+      expect(written.join('')).toContain('Could not email invitation');
+      expect(written.join('')).not.toContain('/invite/');
+
+      const list = await inviter.agent.get('/invitations').expect(200);
+      const { invitations: pending } = list.body as { invitations: Invitation[] };
+      expect(Object.keys(pending[0]!).sort()).toEqual(
+        ['createdAt', 'email', 'expiresAt', 'id', 'invitedBy', 'role'],
+      );
+      const stored = JSON.stringify([list.body, await auditEntries(tenant.id)]);
+      for (const token of tokens) {
+        expect(written.join('')).not.toContain(token);
+        expect(stored).not.toContain(token);
+      }
     });
 
     it('refuses to resend or revoke one that is no longer pending', async () => {

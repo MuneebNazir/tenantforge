@@ -104,6 +104,10 @@ export const invitationSchema = z.object({
 });
 export type Invitation = z.infer<typeof invitationSchema>;
 
+/** The answer to creating or resending: the only two that hold the link. It is not stored. */
+export const issuedInvitationSchema = invitationSchema.extend({ link: z.url() });
+export type IssuedInvitation = z.infer<typeof issuedInvitationSchema>;
+
 export const createInvitationSchema = z.object({ email: emailSchema, role: roleSchema });
 export type CreateInvitationInput = z.infer<typeof createInvitationSchema>;
 

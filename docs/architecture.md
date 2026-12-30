@@ -233,6 +233,10 @@ fails the answer is 502 `EMAIL_NOT_SENT`; the invitation is kept and can be rese
 row and inserts a new one, so the id changes and the old link answers 410. An expired invitation stays
 in the pending list, and a new one for the same email replaces it.
 
+The answers to create and resend contain the link, so that an owner or admin can also pass it on in
+another way. They are marked `no-store`. This is the only time the API gives it out: the list does not
+have it, because only the hash is stored. For an older invitation, resend makes a new link.
+
 Accept takes the tenant from the token through `auth_find_invitation`, checks the user's email, then
 enters that tenant, locks the invitation, checks it again and inserts the membership. An unknown token
 is 404; a used, revoked or expired one is 410; another account's email is 403. Someone who is already a
