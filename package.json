@@ -14,7 +14,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "db:generate": "turbo run db:generate --filter=@tenantforge/api --",
-    "db:migrate": "turbo run db:migrate --filter=@tenantforge/api"
+    "db:migrate": "turbo run db:migrate --filter=@tenantforge/api",
+    "db:seed": "turbo run db:seed --filter=@tenantforge/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

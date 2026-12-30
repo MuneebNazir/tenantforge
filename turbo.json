@@ -26,6 +26,11 @@
       "cache": false,
       "passThroughEnv": ["MIGRATION_DATABASE_URL"]
     },
+    "db:seed": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "passThroughEnv": ["MIGRATION_DATABASE_URL", "NODE_ENV"]
+    },
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,
