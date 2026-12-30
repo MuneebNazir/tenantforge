@@ -11,10 +11,10 @@ export interface RateLimit {
 export interface RateLimitDecision {
   allowed: boolean;
   remaining: number;
-  /** When the oldest counted request leaves the window, which frees one place. */
-  resetAt: Date;
-  /** How long until then. */
+  /** The time until the oldest counted request leaves the window, which frees one place. */
   resetMs: number;
+  /** When Redis decided, by its clock. */
+  now: Date;
 }
 
 /** Counts requests in Redis, with sliding-window.lua. */
@@ -48,6 +48,6 @@ export class RateLimiter {
     const [allowed, remaining, resetMs, nowMs] = await this.redis.run((redis) =>
       redis.slidingWindow(key, limit, windowMs, randomUUID()),
     );
-    return { allowed: allowed === 1, remaining, resetMs, resetAt: new Date(nowMs + resetMs) };
+    return { allowed: allowed === 1, remaining, resetMs, now: new Date(nowMs) };
   }
 }

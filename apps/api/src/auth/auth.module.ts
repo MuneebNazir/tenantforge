@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import { RateLimitGuard } from '../rate-limit/rate-limit.guard.js';
 import { RateLimitModule } from '../rate-limit/rate-limit.module.js';
+import { UsageModule } from '../usage/usage.module.js';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
 import { ApiKeyAuthenticator } from './api-key-authenticator.js';
 import { AccessTokenService } from './access-token.service.js';
@@ -16,7 +17,7 @@ import { RefreshTokenService } from './refresh-token.service.js';
 import { SessionCookies } from './session-cookies.js';
 
 @Module({
-  imports: [WorkspacesModule, RateLimitModule],
+  imports: [WorkspacesModule, RateLimitModule, UsageModule],
   controllers: [AuthController],
   providers: [
     // Global guards run in this order.
