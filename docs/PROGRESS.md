@@ -194,3 +194,72 @@ built and tested in a clean clone.
 - Usage counts are lost while Redis is down.
 - Unknown `/v1` paths and malformed JSON fail before authentication: no rate limit headers, not counted.
 - Revoked and expired keys are never deleted.
+
+## Prompt 4: dashboard and playground (done, 30 Dec 2026)
+
+### Built
+
+- `/api/*` on the web app, forwarded to the API, and a session refresh that never runs twice at once.
+- Sign-in with a demo account, sign-up, and the invitation page.
+- App shell with a workspace switcher; projects, members and invitations, API keys, usage with a chart, and
+  the audit log. What a role cannot do is not shown.
+- The rate limit playground: burst or paced, live counters, quota, log and countdown, and waiting for
+  Retry-After.
+- Browser tests (`pnpm test:e2e`) and pictures of every page (`pnpm screenshots`, in `docs/screenshots`).
+
+How each part works is in `docs/architecture.md`.
+
+### Commits
+
+1. P4: invitation links in the answers to create and resend
+2. P4: forward /api/* to the API, and a browser test setup
+3. P4: sign-in, sign-up and session refresh
+4. P4: app shell, workspace switcher and projects
+5. P4: members and invitations page
+6. P4: invitation page
+7. P4: API keys page
+8. P4: usage page with a chart
+9. P4: audit log page
+10. P4: rate limit playground
+11. P4: screenshots of every page
+12. P4: dashboard and playground docs
+13. P4: progress log
+
+### VERIFY, from a fresh volume
+
+| Step | Result |
+| --- | --- |
+| 1. Lint, typecheck, build | Pass, without the Turborepo cache |
+| 2a. Acme, then Globex | Pass: the projects change |
+| 2b. New API key | Pass: shown in full once, then only the prefix |
+| 2c. Burst of 30 on FREE | Pass: 20 successes and 10 blocked, with the real limit |
+| 2d. A member | Pass: no invite form, no button to create a key |
+| 2e. Invitation through Mailpit | Pass |
+| 3. Screenshots | 12 pictures of 10 pages in `docs/screenshots`, each looked at |
+
+51 browser tests, 227 API tests, 65 web tests and 79 shared tests passed. Commits 1 to 12 were also each
+installed, linted, typechecked, built and tested in a clean clone, with the browser tests from commit 2 on. After
+that only pictures in commit 11 were replaced, by those of the final run.
+
+### Decisions where the prompt was open
+
+- The API's answers to creating and resending an invitation now have a `link`. The API stores only a hash of the
+  token, so "copy link" works until the members page is left; after that, resend makes a new link.
+- The proxy only checks that there is a session cookie. The refresh runs in the browser, because the refresh
+  cookie is not sent to pages.
+- The browser tests use `tenantforge_test` and Redis database 1, seeded anew for each run, so development data and
+  its login limits are left alone. The limits are the real ones.
+- Taking screenshots is not part of `pnpm test:e2e`, because it changes committed files.
+- The chart is plain HTML and CSS, without a chart library.
+- The playground is open to every role; a member needs a key from an owner or admin.
+
+### Known and deferred
+
+- **The login limit is per email only through the dashboard**, since the API sees the web server's address. Anyone
+  can block an email for up to 15 minutes. `trust proxy` and the forwarded address are left to Prompt 5; see
+  "Overview" in `docs/architecture.md`.
+- `next build` writes `API_INTERNAL_URL` into the build.
+- The refresh lock needs https or localhost. A tab closed during its refresh can still cause a sign-out.
+- There is no page to rename or leave a workspace; the API can do both. There is only a light theme.
+- If an invitation email cannot be sent, the answer is an error without a link. Resend makes one.
+- An existing `.env` needs `REFRESH_COOKIE_PATH=/api/auth` and `API_INTERNAL_URL`, as in `.env.example`.
