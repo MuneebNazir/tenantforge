@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ApiKeysModule } from './api-keys/api-keys.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ConfigModule } from './config/config.module.js';
@@ -26,6 +27,7 @@ import { WorkspacesModule } from './workspaces/workspaces.module.js';
     MembersModule,
     InvitationsModule,
     ProjectsModule,
+    ApiKeysModule,
   ],
 })
 export class AppModule {}

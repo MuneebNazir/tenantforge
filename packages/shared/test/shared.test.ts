@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  createApiKeySchema,
   emailSchema,
   hasPermission,
   PERMISSIONS,
@@ -7,6 +8,7 @@ import {
   planSchema,
   ROLE_PERMISSIONS,
   roleSchema,
+  rotateApiKeySchema,
   slugSchema,
 } from '../src/index.js';
 
@@ -57,5 +59,34 @@ describe('schemas', () => {
   it('rejects unknown roles and plans', () => {
     expect(roleSchema.safeParse('ROOT').success).toBe(false);
     expect(planSchema.safeParse('ENTERPRISE').success).toBe(false);
+  });
+});
+
+describe('API key input', () => {
+  const inAnHour = () => new Date(Date.now() + 3_600_000).toISOString();
+
+  it('needs a name and at least one known scope, each listed once', () => {
+    const valid = { name: 'CI', scopes: ['projects:read'] };
+    expect(createApiKeySchema.parse(valid)).toEqual(valid);
+    for (const scopes of [[], ['projects:delete'], ['projects:read', 'projects:read']]) {
+      expect(createApiKeySchema.safeParse({ ...valid, scopes }).success).toBe(false);
+    }
+  });
+
+  it('takes an expiry in the future only', () => {
+    const parse = (expiresAt: string) =>
+      createApiKeySchema.safeParse({ name: 'CI', scopes: ['projects:read'], expiresAt }).success;
+    expect(parse(inAnHour())).toBe(true);
+    expect(parse(new Date(Date.now() - 1000).toISOString())).toBe(false);
+    expect(parse('tomorrow')).toBe(false);
+  });
+
+  it('limits the grace period to whole seconds, up to 7 days, and defaults to none', () => {
+    expect(rotateApiKeySchema.parse(undefined)).toEqual({ gracePeriodSeconds: 0 });
+    expect(rotateApiKeySchema.parse({})).toEqual({ gracePeriodSeconds: 0 });
+    expect(rotateApiKeySchema.safeParse({ gracePeriodSeconds: 604_800 }).success).toBe(true);
+    for (const gracePeriodSeconds of [-1, 1.5, 604_801, '60', null]) {
+      expect(rotateApiKeySchema.safeParse({ gracePeriodSeconds }).success).toBe(false);
+    }
   });
 });

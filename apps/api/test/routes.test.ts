@@ -37,6 +37,10 @@ const ROUTES = {
   'GET /projects/:id': 'projects:read',
   'PATCH /projects/:id': 'projects:update',
   'DELETE /projects/:id': 'projects:delete',
+  'GET /api-keys': 'api_keys:read',
+  'POST /api-keys': 'api_keys:create',
+  'POST /api-keys/:id/rotate': 'api_keys:rotate',
+  'DELETE /api-keys/:id': 'api_keys:revoke',
   'GET /audit-log': 'audit_log:read',
 };
 
