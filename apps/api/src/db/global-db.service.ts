@@ -54,6 +54,11 @@ export class GlobalDbService extends GlobalDb {
     super(db);
   }
 
+  /** Resolves if Postgres answers. */
+  async ping(): Promise<void> {
+    await this.db.execute(sql`select 1`);
+  }
+
   async transaction<T>(fn: (tx: GlobalDb) => Promise<T>): Promise<T> {
     return this.db.transaction((tx) => fn(new GlobalDb(tx)));
   }
