@@ -21,7 +21,8 @@ const required = (name: string) => {
 
 export const API_PORT = process.env.API_PORT || '4100';
 export const WEB_PORT = process.env.WEB_PORT || '3100';
-export const WEB_URL = `http://localhost:${WEB_PORT}`;
+/** Not localhost, for the same reason. */
+export const WEB_URL = `http://127.0.0.1:${WEB_PORT}`;
 export const MAILPIT_URL = required('TEST_MAILPIT_URL');
 export const MIGRATION_DATABASE_URL = required('TEST_MIGRATION_DATABASE_URL');
 

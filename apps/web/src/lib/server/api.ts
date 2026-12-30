@@ -70,6 +70,15 @@ export async function requireSession(): Promise<MeResponse> {
   return (await getSession()) ?? redirect(withNext('/login', await currentPath()));
 }
 
+/** The signed-in user in their active workspace. Without one, leads to the list of workspaces. */
+export async function requireWorkspace() {
+  const { user, memberships, activeTenant, role } = await requireSession();
+  if (!activeTenant || !role) {
+    redirect('/workspaces');
+  }
+  return { user, memberships, tenant: activeTenant, role };
+}
+
 /**
  * Only the browser can refresh: the refresh cookie is not sent to pages, and tabs have to take
  * turns. So the page is left for one that refreshes and comes back.
