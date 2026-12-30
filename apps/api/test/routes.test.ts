@@ -41,6 +41,8 @@ const ROUTES = {
   'POST /api-keys': 'api_keys:create',
   'POST /api-keys/:id/rotate': 'api_keys:rotate',
   'DELETE /api-keys/:id': 'api_keys:revoke',
+  'GET /usage': 'usage:read',
+  'GET /usage/live': 'usage:read',
   'GET /audit-log': 'audit_log:read',
   'GET /v1/ping': 'api_key',
   'GET /v1/projects': 'api_key projects:read',

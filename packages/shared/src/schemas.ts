@@ -176,3 +176,44 @@ export const errorResponseSchema = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 });
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;
+
+/** How far back GET /usage looks: an hour in steps of a minute, or a day in steps of 15 minutes. */
+export const USAGE_RANGES = {
+  '1h': { bucketSeconds: 60, bucketCount: 60 },
+  '24h': { bucketSeconds: 15 * 60, bucketCount: 96 },
+} as const;
+export const usageRangeSchema = z.enum(['1h', '24h']);
+export type UsageRange = z.infer<typeof usageRangeSchema>;
+
+export const usageQuerySchema = z.object({ range: usageRangeSchema.default('1h') });
+export type UsageQuery = z.infer<typeof usageQuerySchema>;
+
+const usageCountSchema = z.int().min(0);
+
+/** Requests to /v1. Buckets are in order, without gaps: one without traffic has zeros. */
+export const usageResponseSchema = z.object({
+  range: usageRangeSchema,
+  bucketSeconds: z.int(),
+  buckets: z.array(
+    z.object({
+      /** A whole multiple of `bucketSeconds` in UTC. The last bucket is still being filled. */
+      start: z.iso.datetime(),
+      allowed: usageCountSchema,
+      blocked: usageCountSchema,
+    }),
+  ),
+  totals: z.object({ allowed: usageCountSchema, blocked: usageCountSchema }),
+  /** False if Redis did not answer, so that the latest minutes are missing. */
+  complete: z.boolean(),
+});
+export type UsageResponse = z.infer<typeof usageResponseSchema>;
+
+/** What the tenant has used of its /v1 rate limit in the window that ends now. */
+export const liveUsageResponseSchema = z.object({
+  plan: planSchema,
+  limit: z.int(),
+  used: usageCountSchema,
+  remaining: usageCountSchema,
+  windowSeconds: z.number(),
+});
+export type LiveUsageResponse = z.infer<typeof liveUsageResponseSchema>;

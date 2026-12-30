@@ -50,4 +50,11 @@ export class RateLimiter {
     );
     return { allowed: allowed === 1, remaining, resetMs, now: new Date(nowMs) };
   }
+
+  /** How many requests count at the moment. Adds none. Rejects if Redis does not answer in time. */
+  async used(key: string, windowMs: number): Promise<number> {
+    const [seconds, microseconds] = await this.redis.run((redis) => redis.time());
+    const now = Number(seconds) * 1000 + Math.floor(Number(microseconds) / 1000);
+    return this.redis.run((redis) => redis.zcount(key, `(${now - windowMs}`, '+inf'));
+  }
 }
