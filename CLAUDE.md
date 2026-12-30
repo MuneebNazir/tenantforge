@@ -9,8 +9,8 @@ asking).
 ## Stack
 
 Node 24, pnpm workspaces, Turborepo, TypeScript 6 (strict, ESM). NestJS 12 API, Next.js 16 with
-Tailwind 4 and shadcn/ui, Drizzle ORM 0.45, Postgres 19, Redis 8, Mailpit. Tests: Jest 30 and
-Supertest.
+Tailwind 4 and shadcn/ui, Drizzle ORM 0.45, Postgres 19, Redis 8, Mailpit. Sessions: jose and
+nestjs-cls. Email: nodemailer. Tests: Jest 30 and Supertest.
 
 ## Commands
 
@@ -37,9 +37,13 @@ this machine use the default ports, so leave those alone.
 ```
 apps/api/src/db/         schema.ts (tables and policies), DbService, GlobalDbService
 apps/api/src/config/     environment loading and validation
+apps/api/src/context/    access decorators, RequestContext, TenantDb
+apps/api/src/auth/       sessions, cookies, the three global guards
+apps/api/src/http/       error shape, request validation
+apps/api/src/<feature>/  workspaces, members, invitations, projects, audit, mail
 apps/api/drizzle/        migrations: generated, plus hand-written grants and functions
 apps/api/scripts/        migrate and seed
-apps/api/test/           integration tests; helpers/fixtures.ts resets the test database
+apps/api/test/           integration tests; helpers/ has the test app and database helpers
 apps/web/src/            Next.js App Router; components/ui is shadcn/ui
 packages/shared/src/     zod schemas, permission matrix, plan limits, shared types
 docker/postgres/init/    roles, databases and default privileges (runs on an empty volume only)
@@ -48,10 +52,11 @@ docker/postgres/init/    roles, databases and default privileges (runs on an emp
 ## Rules that are not negotiable
 
 1. The tenant id never comes from client input. It comes from a membership or API key that the
-   server looked up.
-2. All tenant data goes through `DbService.withTenant`. "My workspaces" uses `withUser`; `users`,
-   `refresh_tokens` and the two lookup functions use `GlobalDbService`. Feature code imports from
-   `db/index.js` only; ESLint blocks the raw client.
+   server looked up. `/auth/switch-tenant` takes an id only to look it up among the user's own
+   memberships.
+2. All tenant data goes through `DbService.withTenant`; feature services reach it with `TenantDb.run`.
+   "My workspaces" uses `withUser`; `users`, `refresh_tokens` and the two lookup functions use
+   `GlobalDbService`. Feature code imports from `db/index.js` only; ESLint blocks the raw client.
 3. Another tenant's id returns 404, never 403: do not reveal that it exists.
 4. Tests run as `tf_app` against real Postgres and Redis. Only fixtures and migrations use
    `tf_migrator`. No database mocks.
@@ -60,12 +65,19 @@ docker/postgres/init/    roles, databases and default privileges (runs on an emp
 6. Set context with `set_config(..., true)` inside a transaction, never a session-level `SET`.
 7. Do not use `FORCE ROW LEVEL SECURITY`, and never connect the API as `tf_migrator`.
 8. Never weaken, skip or delete a test to make it pass.
+9. Never log a token, password, cookie or link that contains one.
 
 ## Conventions
 
 - Relative imports end in `.js` (NodeNext ESM). In API tests import `jest`, `describe` and so on
   from `@jest/globals`.
+- Every route has one access decorator from `context/access.ts` and an entry in `test/routes.test.ts`.
+- Validate input with `@Body({ schema })`, `@Query({ schema })` or `@Param('id', { schema })`, using zod
+  schemas from `packages/shared`.
+- Throw Nest's HTTP exceptions with an `errorCode`; the error filter builds the response.
+- Record audited actions with `AuditService.record(tx, ...)` in the action's own transaction.
 - Do not edit a migration that has been pushed; add a new one.
 - New environment variables go in `.env.example`, `apps/api/src/config/env.ts` and the task's
-  `passThroughEnv` in `turbo.json` (Turborepo hides undeclared variables).
+  `passThroughEnv` in `turbo.json` (Turborepo hides undeclared variables). Tests use the fixed values in
+  `test/setup/test-env.mjs`.
 - Dependency install scripts are blocked; allow one in `pnpm-workspace.yaml` only if it is needed.
