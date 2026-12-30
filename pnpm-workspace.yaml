@@ -14,5 +14,6 @@ catalog:
 
 # Dependency install scripts are blocked unless listed here as true.
 allowBuilds:
-  # Ships prebuilt binaries per platform; its script is only a source-build fallback.
+  # These ship prebuilt binaries per platform; their scripts are only fallbacks.
   '@parcel/watcher': false
+  esbuild: false

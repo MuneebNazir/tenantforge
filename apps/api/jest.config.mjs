@@ -7,6 +7,10 @@
  */
 export default {
   testEnvironment: 'node',
+  globalSetup: '<rootDir>/test/setup/global-setup.mjs',
+  setupFiles: ['<rootDir>/test/setup/setup-files.mjs'],
+  // Test files share one database.
+  maxWorkers: 1,
   testMatch: ['<rootDir>/test/**/*.test.ts'],
   extensionsToTreatAsEsm: ['.ts'],
   transform: { '^.+\\.ts$': ['ts-jest', { useESM: true }] },
