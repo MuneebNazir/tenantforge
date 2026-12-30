@@ -21,6 +21,8 @@ pnpm dev
 
 `pnpm db:seed` prints the password of the seeded users, such as `owner@acme.test`.
 
-Run the checks with `pnpm lint && pnpm typecheck && pnpm build && pnpm test`.
+Run the checks with `pnpm lint && pnpm typecheck && pnpm build && pnpm test`, and the browser tests with
+`pnpm test:e2e` (see [CLAUDE.md](CLAUDE.md) for what they need). Pictures of every page are in
+[docs/screenshots](docs/screenshots).
 
 See [docs/architecture.md](docs/architecture.md) for the schema, policies and database roles.

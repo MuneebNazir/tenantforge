@@ -14,6 +14,13 @@ returns only the current tenant's rows.
 The browser never calls the API directly. It calls `/api/*` on the web app's own origin, and a Next.js
 rewrite forwards that to `API_INTERNAL_URL` without the prefix. Headers and cookies pass through both ways:
 `Origin`, `Set-Cookie`, `X-RateLimit-*` and `Retry-After`. Nothing outside `/api` is forwarded.
+`next build` writes `API_INTERNAL_URL` into the build, so changing it needs a new build.
+
+**The API does not see who is calling through the web app.** Every forwarded request comes from the address of
+the web server, and Next.js passes on an `X-Forwarded-For` header that the browser sent, without checking or
+adding to it. `trust proxy` is off, so the API ignores that header. Until this is settled for deployment, the
+login limit is per email only for everyone who uses the dashboard: 5 attempts by anyone block that email for up
+to 15 minutes. Turning `trust proxy` on without changing the forwarding would let a client pick its own address.
 
 ## Database roles
 
@@ -357,6 +364,30 @@ multiples of their length in UTC, are in order, and are zero where there was no 
 in Redis is taken from there, otherwise from Postgres, never from both. If Redis does not answer,
 `complete` is false and the latest minutes are missing. `GET /usage/live` shows how much of the rate limit
 is in use, without using any.
+
+## Dashboard
+
+- Pages are server components that load their data with `src/lib/server/api.ts`: `no-store`, with only the
+  access cookie. What changes data runs in the browser through `src/lib/api.ts` and then reloads the page's data.
+- The same permission matrix as in the API decides which links, forms and buttons are shown.
+  `src/lib/member-rules.ts` adds the rules about owners and one's own role. This is for clarity only; the API
+  decides.
+- A full API key is shown once, from the state of the dialog that created it. Closing the dialog drops it.
+- An invitation link can be copied until the members page is left, since the API gives it out only once.
+
+### Playground
+
+`/playground` sends requests to `/api/v1/ping` with a key that the user enters, without cookies. The key is in the
+state of the page only. The sending is in `src/lib/load-run.ts`, apart from React:
+
+- **Burst** starts all requests at once; the browser may still queue some of them. **Paced** starts one per
+  interval and does not wait for answers.
+- **Wait and retry** stops sending after a 429 until the latest `Retry-After` has passed. A burst then sends one
+  request, and after its answer as many as `X-RateLimit-Remaining` allows. Blocked requests are repeated.
+- **Stop**, and leaving the page, aborts the requests in progress and clears the timers. The API may already have
+  counted an aborted request.
+- A 401 ends the run. Requests without an answer and other statuses are counted apart from 200 and 429. A 200
+  with the full limit remaining was let through without Redis, and the page says that it was not counted.
 
 ## Logging
 
