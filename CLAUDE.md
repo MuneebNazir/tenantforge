@@ -76,7 +76,8 @@ docker/postgres/init/    roles, databases and default privileges (runs on an emp
 4. Tests run as `tf_app` against real Postgres and Redis. Only fixtures and migrations use
    `tf_migrator`. No database mocks.
 5. Every table with a `tenant_id` has `.enableRLS()` and a policy. `test/db/catalog.test.ts` checks
-   the Postgres catalogs and fails otherwise.
+   the Postgres catalogs and fails otherwise. `test/isolation` also fails until the table and its
+   routes have cases in `test/isolation/cases.ts`.
 6. Set context with `set_config(..., true)` inside a transaction, never a session-level `SET`.
 7. Do not use `FORCE ROW LEVEL SECURITY`, and never connect the API as `tf_migrator`.
 8. Never weaken, skip or delete a test to make it pass.

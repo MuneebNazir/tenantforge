@@ -41,6 +41,39 @@ export async function withRedis<T>(fn: (redis: Redis) => Promise<T>): Promise<T>
   }
 }
 
+export interface TenantTable {
+  name: string;
+  rls: boolean;
+  policies: number;
+}
+
+/** `tenants` and every table with a tenant_id, from the Postgres catalogs, as tf_app sees them. */
+export async function tenantTables(): Promise<TenantTable[]> {
+  const client = new Client({ connectionString: requireEnv('DATABASE_URL') });
+  await client.connect();
+  try {
+    const { rows } = await client.query<TenantTable>(`
+      SELECT c.oid::regclass::text AS name,
+             c.relrowsecurity AS rls,
+             (SELECT count(*)::int FROM pg_policy p WHERE p.polrelid = c.oid) AS policies
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE c.relkind IN ('r', 'p')
+        AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+        AND (
+          (n.nspname = 'public' AND c.relname = 'tenants')
+          OR EXISTS (
+            SELECT 1 FROM pg_attribute a
+            WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
+          )
+        )
+      ORDER BY 1`);
+    return rows;
+  } finally {
+    await client.end();
+  }
+}
+
 /** Creates a tenant with these members, given as user id to role. The first member joined first. */
 export async function addTenant(
   name: string,

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { Client } from 'pg';
+import { tenantTables } from '../helpers/database.js';
 
 /** Reads the Postgres catalogs, so tables added later are covered without touching this file. */
 describe('database catalog, as tf_app', () => {
@@ -42,28 +43,13 @@ describe('database catalog, as tf_app', () => {
 
   // VERIFY 4g
   it('has RLS and at least one policy on tenants and every table with a tenant_id', async () => {
-    const tenantTables = await rows<{ name: string; rls: boolean; policies: number }>(`
-      SELECT c.oid::regclass::text AS name,
-             c.relrowsecurity AS rls,
-             (SELECT count(*)::int FROM pg_policy p WHERE p.polrelid = c.oid) AS policies
-      FROM pg_class c
-      JOIN pg_namespace n ON n.oid = c.relnamespace
-      WHERE c.relkind IN ('r', 'p')
-        AND n.nspname NOT IN ('pg_catalog', 'information_schema')
-        AND (
-          (n.nspname = 'public' AND c.relname = 'tenants')
-          OR EXISTS (
-            SELECT 1 FROM pg_attribute a
-            WHERE a.attrelid = c.oid AND a.attname = 'tenant_id' AND NOT a.attisdropped
-          )
-        )
-      ORDER BY 1`);
+    const tables = await tenantTables();
 
     // Guards against the query silently finding nothing.
-    expect(tenantTables.map((table) => table.name)).toEqual(
+    expect(tables.map((table) => table.name)).toEqual(
       expect.arrayContaining(['tenants', 'memberships', 'projects']),
     );
-    expect(tenantTables.filter((table) => !table.rls || table.policies === 0)).toEqual([]);
+    expect(tables.filter((table) => !table.rls || table.policies === 0)).toEqual([]);
   });
 
   it('grants tf_app only row access in public, and nothing on the migrations table', async () => {
