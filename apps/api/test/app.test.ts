@@ -17,10 +17,12 @@ describe('AppModule', () => {
 
   afterAll(() => app.close());
 
-  it('boots and answers an unknown route with a JSON 404', async () => {
+  it('boots and answers an unknown route with a 404 in the error shape', async () => {
     const response = await request(app.getHttpServer()).get('/does-not-exist');
 
     expect(response.status).toBe(404);
-    expect(response.body).toMatchObject({ statusCode: 404, message: 'Cannot GET /does-not-exist' });
+    expect(response.body).toEqual({
+      error: { code: 'NOT_FOUND', message: 'Cannot GET /does-not-exist' },
+    });
   });
 });

@@ -53,3 +53,9 @@ export const healthResponseSchema = z.object({
   redis: serviceStatusSchema,
 });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
+
+/** The body of every response with an error status, except GET /health. */
+export const errorResponseSchema = z.object({
+  error: z.object({ code: z.string(), message: z.string() }),
+});
+export type ErrorResponse = z.infer<typeof errorResponseSchema>;

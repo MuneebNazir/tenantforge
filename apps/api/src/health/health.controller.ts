@@ -1,17 +1,18 @@
-import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import type { HealthResponse } from '@tenantforge/shared';
+import type { Response } from 'express';
 import { HealthService } from './health.service.js';
 
 @Controller('health')
 export class HealthController {
   constructor(private readonly health: HealthService) {}
 
-  /** 200 when Postgres and Redis both answer, otherwise 503 with the same body shape. */
+  /** 200 when Postgres and Redis both answer, otherwise 503 with the same body: a report, not an error. */
   @Get()
-  async check(): Promise<HealthResponse> {
+  async check(@Res({ passthrough: true }) response: Response): Promise<HealthResponse> {
     const result = await this.health.check();
     if (result.status !== 'ok') {
-      throw new ServiceUnavailableException(result);
+      response.status(HttpStatus.SERVICE_UNAVAILABLE);
     }
     return result;
   }
