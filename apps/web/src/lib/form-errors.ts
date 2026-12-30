@@ -29,7 +29,7 @@ function describe(issue: z.core.$ZodIssue): string {
     case 'invalid_format':
       return issue.format === 'email' ? 'Enter an email address, such as ann@example.com.' : `${issue.message}.`;
     case 'invalid_type':
-      return 'Fill this in.';
+      return issue.message.startsWith('Invalid input') ? 'Fill this in.' : `${issue.message}.`;
     default:
       return `${issue.message}.`;
   }

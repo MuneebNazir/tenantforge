@@ -1,6 +1,7 @@
 import type { Permission } from '@tenantforge/shared';
 import {
   ChartColumnIcon,
+  FlaskConicalIcon,
   FolderKanbanIcon,
   KeyRoundIcon,
   type LucideIcon,
@@ -21,5 +22,6 @@ export const NAVIGATION: readonly NavigationItem[] = [
   { href: '/members', label: 'Members', icon: UsersIcon, permission: 'members:read' },
   { href: '/api-keys', label: 'API keys', icon: KeyRoundIcon, permission: 'api_keys:read' },
   { href: '/usage', label: 'Usage', icon: ChartColumnIcon, permission: 'usage:read' },
+  { href: '/playground', label: 'Playground', icon: FlaskConicalIcon, permission: 'usage:read' },
   { href: '/audit-log', label: 'Audit log', icon: ScrollTextIcon, permission: 'audit_log:read' },
 ];
