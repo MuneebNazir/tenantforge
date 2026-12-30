@@ -3,6 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import type { Role } from '@tenantforge/shared';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { Redis } from 'ioredis';
 import { Client } from 'pg';
 import { requireEnv } from '../../src/config/env-file.js';
 import { auditLog, memberships, tenants } from '../../src/db/schema.js';
@@ -20,8 +21,24 @@ export async function asMigrator<T>(fn: (db: NodePgDatabase) => Promise<T>): Pro
   }
 }
 
+/** Empties the test database, and the test Redis with its counters and rate limits. */
 export async function emptyDatabase(): Promise<void> {
-  await asMigrator((db) => db.execute('truncate table users, tenants cascade'));
+  await Promise.all([
+    // Everything else goes with these two. TRUNCATE would make new files for every table each time,
+    // and waiting for the disk took seconds now and then.
+    asMigrator((db) => db.execute('delete from tenants; delete from users')),
+    withRedis((redis) => redis.flushdb()),
+  ]);
+}
+
+/** Runs `fn` with a connection of its own to the test Redis. */
+export async function withRedis<T>(fn: (redis: Redis) => Promise<T>): Promise<T> {
+  const redis = new Redis(requireEnv('REDIS_URL'));
+  try {
+    return await fn(redis);
+  } finally {
+    redis.disconnect();
+  }
 }
 
 /** Creates a tenant with these members, given as user id to role. The first member joined first. */

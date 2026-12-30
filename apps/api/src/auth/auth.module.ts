@@ -2,6 +2,7 @@ import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common
 import { APP_GUARD } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import { WorkspacesModule } from '../workspaces/workspaces.module.js';
+import { ApiKeyAuthenticator } from './api-key-authenticator.js';
 import { AccessTokenService } from './access-token.service.js';
 import { AuthController } from './auth.controller.js';
 import { AuthGuard } from './auth.guard.js';
@@ -20,6 +21,7 @@ import { SessionCookies } from './session-cookies.js';
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_GUARD, useClass: PermissionGuard },
     AccessTokenService,
+    ApiKeyAuthenticator,
     AuthService,
     RefreshTokenService,
     SessionCookies,

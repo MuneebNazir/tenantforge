@@ -26,7 +26,7 @@ export class ApiKeysService {
   ) {}
 
   list(): Promise<ApiKey[]> {
-    return this.tenantDb.run(async (tx, { tenantId }) => {
+    return this.tenantDb.runAsUser(async (tx, { tenantId }) => {
       const rows = await tx
         .select()
         .from(apiKeys)
@@ -37,7 +37,7 @@ export class ApiKeysService {
   }
 
   create({ name, scopes, expiresAt }: CreateApiKeyInput): Promise<IssuedApiKey> {
-    return this.tenantDb.run(async (tx, { tenantId, userId }) => {
+    return this.tenantDb.runAsUser(async (tx, { tenantId, userId }) => {
       const issued = await issue(tx, {
         tenantId,
         name,
@@ -58,7 +58,7 @@ export class ApiKeysService {
 
   /** Revoking a key again changes nothing and keeps the first date. */
   revoke(id: string): Promise<void> {
-    return this.tenantDb.run(async (tx, { tenantId, userId }) => {
+    return this.tenantDb.runAsUser(async (tx, { tenantId, userId }) => {
       const key = await lock(tx, tenantId, id);
       if (key.revokedAt) {
         return;
@@ -80,7 +80,7 @@ export class ApiKeysService {
    * successor is refused, so parallel rotations of one key create one new key.
    */
   rotate(id: string, { gracePeriodSeconds }: RotateApiKeyInput): Promise<IssuedApiKey> {
-    return this.tenantDb.run(async (tx, { tenantId, userId }) => {
+    return this.tenantDb.runAsUser(async (tx, { tenantId, userId }) => {
       const old = await lock(tx, tenantId, id);
       const now = new Date();
       if (statusOf(old, now) !== 'active') {

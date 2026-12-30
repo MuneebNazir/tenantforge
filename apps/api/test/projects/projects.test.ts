@@ -30,6 +30,7 @@ describe('projects', () => {
       tenantId: acme.id,
       name: 'First',
       createdBy: userId,
+      createdByApiKeyId: null,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     });

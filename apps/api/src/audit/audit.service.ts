@@ -24,7 +24,7 @@ export class AuditService {
   }
 
   list({ limit, cursor }: AuditLogQuery): Promise<AuditLogPage> {
-    return this.tenantDb.run(async (tx, { tenantId }) => {
+    return this.tenantDb.runAsUser(async (tx, { tenantId }) => {
       const rows = await tx
         .select({
           id: auditLog.id,

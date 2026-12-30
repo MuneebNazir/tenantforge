@@ -20,7 +20,7 @@ import { AuditService } from '../audit/audit.service.js';
 import { generateSecretToken, hashSecretToken } from '../auth/secret-token.js';
 import { ENV, type Env } from '../config/env.js';
 import { assertPermission } from '../context/assert-permission.js';
-import type { Principal } from '../context/request-context.js';
+import type { UserPrincipal } from '../context/request-context.js';
 import { TenantDb } from '../context/tenant-db.js';
 import {
   DbService,
@@ -61,7 +61,7 @@ export class InvitationsService {
 
   /** Includes invitations that have expired, so they can be sent again. */
   listPending(): Promise<Invitation[]> {
-    return this.tenantDb.run(async (tx, { tenantId }) => {
+    return this.tenantDb.runAsUser(async (tx, { tenantId }) => {
       const rows = await tx
         .select()
         .from(invitations)
@@ -72,7 +72,7 @@ export class InvitationsService {
   }
 
   async create({ email, role }: CreateInvitationInput): Promise<Invitation> {
-    const issued = await this.tenantDb.run(async (tx, principal) => {
+    const issued = await this.tenantDb.runAsUser(async (tx, principal) => {
       const { tenantId, userId } = principal;
       assertMayInvite(principal, role);
       const [member] = await tx
@@ -115,7 +115,7 @@ export class InvitationsService {
 
   /** Replaces the invitation with a new one, so the old link stops working. */
   async resend(id: string): Promise<Invitation> {
-    const issued = await this.tenantDb.run(async (tx, principal) => {
+    const issued = await this.tenantDb.runAsUser(async (tx, principal) => {
       const { email, role } = await this.closePending(tx, principal, id);
       const issued = await this.issue(tx, principal, email, role);
       if (!issued) {
@@ -134,7 +134,7 @@ export class InvitationsService {
   }
 
   revoke(id: string): Promise<void> {
-    return this.tenantDb.run(async (tx, principal) => {
+    return this.tenantDb.runAsUser(async (tx, principal) => {
       const { email, role } = await this.closePending(tx, principal, id);
       await this.audit.record(tx, {
         tenantId: principal.tenantId,
@@ -202,7 +202,7 @@ export class InvitationsService {
   /** Inserts an invitation with a new token, or returns null if one is pending for the email. */
   private async issue(
     tx: Tx,
-    { tenantId, userId }: Principal,
+    { tenantId, userId }: UserPrincipal,
     email: string,
     role: Role,
   ): Promise<Issued | null> {
@@ -230,7 +230,7 @@ export class InvitationsService {
   }
 
   /** Locks a pending invitation of the current tenant and revokes it. */
-  private async closePending(tx: Tx, principal: Principal, id: string): Promise<InvitationRow> {
+  private async closePending(tx: Tx, principal: UserPrincipal, id: string): Promise<InvitationRow> {
     const thisInvitation = and(
       eq(invitations.tenantId, principal.tenantId),
       eq(invitations.id, id),
@@ -271,7 +271,7 @@ export class InvitationsService {
 const isPending = and(isNull(invitations.acceptedAt), isNull(invitations.revokedAt));
 
 /** An ADMIN handles invitations, except those that would make someone an OWNER. */
-function assertMayInvite(principal: Principal, role: Role): void {
+function assertMayInvite(principal: UserPrincipal, role: Role): void {
   if (role === 'OWNER') {
     assertPermission(principal.role, 'owners:manage');
   }

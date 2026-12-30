@@ -3,6 +3,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { API_KEY_SCOPES, type ApiKeyScope, type IssuedApiKey } from '@tenantforge/shared';
 import request, { type Response } from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { ENV, type Env, loadEnv } from '../../src/config/env.js';
@@ -47,6 +48,8 @@ export async function startApp(env: Partial<Env> = {}, extra: Type[] = []) {
     url,
     mailbox,
     browser,
+    /** A program: sends an API key, and neither cookies nor Origin. */
+    client: (key: string) => request.agent(url).set('Authorization', `Bearer ${key}`),
     /** Creates an account and returns a browser signed in to it. */
     async signUp(email: string) {
       const agent = browser();
@@ -65,6 +68,15 @@ export type Agent = ReturnType<TestApp['browser']>;
 /** Makes a tenant the active one, as the dashboard's workspace switcher does. */
 export async function switchTo(agent: Agent, tenant: { id: string }): Promise<void> {
   await agent.post('/auth/switch-tenant').send({ tenantId: tenant.id }).expect(200);
+}
+
+/** Creates an API key in the active tenant, through the dashboard's route. */
+export async function createApiKey(
+  agent: Agent,
+  scopes: ApiKeyScope[] = [...API_KEY_SCOPES],
+): Promise<IssuedApiKey> {
+  const response = await agent.post('/api-keys').send({ name: 'Test key', scopes }).expect(201);
+  return response.body as IssuedApiKey;
 }
 
 /** The cookies a response sets, by name: the value and the rest of the header. */

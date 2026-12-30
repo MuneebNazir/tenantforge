@@ -10,10 +10,14 @@ import type { Request } from 'express';
 import { ACCESS, type Access } from '../context/access.js';
 import { RequestContext } from '../context/request-context.js';
 import { WorkspacesService } from '../workspaces/workspaces.service.js';
+import { ApiKeyAuthenticator } from './api-key-authenticator.js';
 import { AccessTokenService } from './access-token.service.js';
 import { SessionCookies } from './session-cookies.js';
 
-/** Works out who is calling and puts them in the RequestContext. Applies to every route. */
+/**
+ * Works out who is calling and puts them in the RequestContext. Applies to every route. The route
+ * decides what is accepted, an API key or the session cookie; the other is ignored if it is sent.
+ */
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
@@ -22,6 +26,7 @@ export class AuthGuard implements CanActivate {
     private readonly cookies: SessionCookies,
     private readonly accessTokens: AccessTokenService,
     private readonly workspaces: WorkspacesService,
+    private readonly apiKeys: ApiKeyAuthenticator,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -36,9 +41,12 @@ export class AuthGuard implements CanActivate {
     if (access.kind === 'public') {
       return true;
     }
-    // Milestone 3 branches here: /v1 routes authenticate with an API key instead of the session,
-    // and set a principal of another kind.
-    await this.authenticateUser(context.switchToHttp().getRequest<Request>());
+    const request = context.switchToHttp().getRequest<Request>();
+    if (access.kind === 'api_key') {
+      this.context.setPrincipal(await this.apiKeys.authenticate(request.headers.authorization));
+      return true;
+    }
+    await this.authenticateUser(request);
     if (access.kind !== 'login') {
       await this.enterActiveTenant();
     }

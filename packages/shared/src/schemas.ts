@@ -122,7 +122,9 @@ export const projectSchema = z.object({
   id: idSchema,
   tenantId: idSchema,
   name: nameSchema,
-  createdBy: idSchema,
+  /** The user who created it, or null if an API key did. */
+  createdBy: idSchema.nullable(),
+  createdByApiKeyId: idSchema.nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

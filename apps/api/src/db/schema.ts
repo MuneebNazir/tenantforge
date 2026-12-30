@@ -2,6 +2,7 @@ import { PLANS, ROLES } from '@tenantforge/shared';
 import { sql } from 'drizzle-orm';
 import {
   bigint,
+  check,
   customType,
   foreignKey,
   index,
@@ -211,9 +212,9 @@ export const projects = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
     tenantId: tenantId(),
     name: text('name').notNull(),
-    createdBy: uuid('created_by')
-      .notNull()
-      .references(() => users.id),
+    // The user or the API key that created it: always exactly one of the two.
+    createdBy: uuid('created_by').references(() => users.id),
+    createdByApiKeyId: uuid('created_by_api_key_id'),
     createdAt: createdAt(),
     updatedAt: timestamptz('updated_at')
       .notNull()
@@ -222,6 +223,12 @@ export const projects = pgTable(
   },
   (t) => [
     unique('projects_tenant_id_id_unique').on(t.tenantId, t.id),
+    check('projects_one_creator', sql`num_nonnulls(created_by, created_by_api_key_id) = 1`),
+    foreignKey({
+      name: 'projects_created_by_api_key_fk',
+      columns: [t.tenantId, t.createdByApiKeyId],
+      foreignColumns: [apiKeys.tenantId, apiKeys.id],
+    }),
     index('projects_tenant_id_created_at_idx').on(t.tenantId, t.createdAt.desc().nullsFirst()),
     tenantIsolation('projects'),
   ],

@@ -27,7 +27,7 @@ export class MembersController {
   @Post('leave')
   @HttpCode(204)
   leave(): Promise<void> {
-    return this.members.remove(this.context.principal.userId);
+    return this.members.remove(this.context.user.userId);
   }
 
   @RequirePermission('members:update')

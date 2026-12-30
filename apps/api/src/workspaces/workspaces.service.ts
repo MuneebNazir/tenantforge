@@ -74,7 +74,7 @@ export class WorkspacesService {
   }
 
   rename(name: string): Promise<WorkspaceMembership['tenant']> {
-    return this.tenantDb.run(async (tx, { tenantId, userId }) => {
+    return this.tenantDb.runAsUser(async (tx, { tenantId, userId }) => {
       const current = eq(tenants.id, tenantId);
       const [before] = await tx
         .select({ name: tenants.name })

@@ -4,7 +4,7 @@ import { and, desc, eq } from 'drizzle-orm';
 import { TenantDb } from '../context/tenant-db.js';
 import { projects } from '../db/index.js';
 
-/** Another tenant's project is reported exactly like one that does not exist. */
+/** Serves the dashboard and /v1. Another tenant's project is reported exactly like one that does not exist. */
 @Injectable()
 export class ProjectsService {
   constructor(private readonly tenantDb: TenantDb) {}
@@ -28,10 +28,14 @@ export class ProjectsService {
   }
 
   create({ name }: ProjectInput): Promise<Project> {
-    return this.tenantDb.run(async (tx, { tenantId, userId }) => {
+    return this.tenantDb.run(async (tx, principal) => {
+      const creator =
+        principal.kind === 'user'
+          ? { createdBy: principal.userId }
+          : { createdByApiKeyId: principal.apiKeyId };
       const [row] = await tx
         .insert(projects)
-        .values({ tenantId, name, createdBy: userId })
+        .values({ tenantId: principal.tenantId, name, ...creator })
         .returning();
       return found(row);
     });

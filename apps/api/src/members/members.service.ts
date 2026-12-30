@@ -3,7 +3,7 @@ import type { Member, Role } from '@tenantforge/shared';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service.js';
 import { assertPermission } from '../context/assert-permission.js';
-import type { Principal } from '../context/request-context.js';
+import type { UserPrincipal } from '../context/request-context.js';
 import { TenantDb } from '../context/tenant-db.js';
 import { memberships, tenants, type Tx, users } from '../db/index.js';
 
@@ -15,7 +15,7 @@ export class MembersService {
   ) {}
 
   list(): Promise<Member[]> {
-    return this.tenantDb.run(async (tx, { tenantId }) => {
+    return this.tenantDb.runAsUser(async (tx, { tenantId }) => {
       const rows = await tx
         .select({
           userId: memberships.userId,
@@ -33,7 +33,7 @@ export class MembersService {
   }
 
   changeRole(targetId: string, role: Role): Promise<{ userId: string; role: Role }> {
-    return this.tenantDb.run(async (tx, principal) => {
+    return this.tenantDb.runAsUser(async (tx, principal) => {
       if (targetId === principal.userId) {
         throw new ForbiddenException('You cannot change your own role', {
           errorCode: 'OWN_ROLE',
@@ -66,7 +66,7 @@ export class MembersService {
 
   /** Removes someone. Naming yourself is the same as leaving. */
   remove(targetId: string): Promise<void> {
-    return this.tenantDb.run(async (tx, principal) => {
+    return this.tenantDb.runAsUser(async (tx, principal) => {
       const { actorRole, targetRole, ownerCount } = await this.lockRoles(tx, principal, targetId);
       const leaving = targetId === principal.userId;
       if (!leaving) {
@@ -99,7 +99,7 @@ export class MembersService {
    */
   private async lockRoles(
     tx: Tx,
-    { tenantId, userId }: Principal,
+    { tenantId, userId }: UserPrincipal,
     targetId: string,
   ): Promise<{ actorRole: Role; targetRole: Role; ownerCount: number }> {
     await tx

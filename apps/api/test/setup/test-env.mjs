@@ -26,6 +26,10 @@ export function useTestEnvironment() {
     if (name.endsWith('DATABASE_URL') && !new URL(value).pathname.endsWith('_test')) {
       throw new Error(`TEST_${name} must name a database ending in "_test".`);
     }
+    // Tests empty the Redis database they use. The API uses number 0.
+    if (name === 'REDIS_URL' && !/^\/[1-9]\d*$/.test(new URL(value).pathname)) {
+      throw new Error('TEST_REDIS_URL must end in a database number other than 0, such as /1.');
+    }
     process.env[name] = value;
   }
   // Fixed values, so results do not depend on the developer's .env.

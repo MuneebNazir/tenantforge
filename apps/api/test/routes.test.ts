@@ -42,6 +42,12 @@ const ROUTES = {
   'POST /api-keys/:id/rotate': 'api_keys:rotate',
   'DELETE /api-keys/:id': 'api_keys:revoke',
   'GET /audit-log': 'audit_log:read',
+  'GET /v1/ping': 'api_key',
+  'GET /v1/projects': 'api_key projects:read',
+  'POST /v1/projects': 'api_key projects:write',
+  'GET /v1/projects/:id': 'api_key projects:read',
+  'PATCH /v1/projects/:id': 'api_key projects:write',
+  'DELETE /v1/projects/:id': 'api_key projects:write',
 };
 
 it('exposes exactly the expected routes, each with its access rule', () => {
@@ -59,8 +65,23 @@ it('exposes exactly the expected routes, each with its access rule', () => {
       const path = Reflect.getMetadata('path', handler) as string;
       const access = reflector.getAllAndOverride<Access | undefined>(ACCESS, [handler, controller]);
       found[`${RequestMethod[method]} /${[prefix, path].filter((part) => part !== '/').join('/')}`] =
-        access?.kind === 'permission' ? access.permission : String(access?.kind);
+        describeAccess(access);
     }
   }
   expect(found).toEqual(ROUTES);
+  // API keys open /v1 and nothing else.
+  for (const [route, access] of Object.entries(found)) {
+    expect([route, access.split(' ')[0] === 'api_key']).toEqual([route, route.includes(' /v1/')]);
+  }
 });
+
+function describeAccess(access: Access | undefined): string {
+  switch (access?.kind) {
+    case 'permission':
+      return access.permission;
+    case 'api_key':
+      return [access.kind, access.scope].filter(Boolean).join(' ');
+    default:
+      return String(access?.kind);
+  }
+}
