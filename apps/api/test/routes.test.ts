@@ -37,6 +37,7 @@ const ROUTES = {
   'GET /projects/:id': 'projects:read',
   'PATCH /projects/:id': 'projects:update',
   'DELETE /projects/:id': 'projects:delete',
+  'GET /audit-log': 'audit_log:read',
 };
 
 it('exposes exactly the expected routes, each with its access rule', () => {

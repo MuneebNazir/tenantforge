@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AUDIT_ACTIONS } from './audit.js';
 import { planSchema } from './plans.js';
 import { roleSchema } from './roles.js';
 
@@ -130,6 +131,31 @@ export type Project = z.infer<typeof projectSchema>;
 /** For creating and for updating: the name is all a client can set. */
 export const projectInputSchema = z.object({ name: nameSchema });
 export type ProjectInput = z.infer<typeof projectInputSchema>;
+
+export const auditLogEntrySchema = z.object({
+  id: idSchema,
+  action: z.enum(AUDIT_ACTIONS),
+  /** Null if the user no longer exists. */
+  actor: userSchema.nullable(),
+  targetId: z.string().nullable(),
+  metadata: z.record(z.string(), z.unknown()),
+  createdAt: z.iso.datetime(),
+});
+export type AuditLogEntry = z.infer<typeof auditLogEntrySchema>;
+
+export const auditLogQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+  /** The nextCursor of the previous page. */
+  cursor: idSchema.optional(),
+});
+export type AuditLogQuery = z.infer<typeof auditLogQuerySchema>;
+
+/** Newest first. `nextCursor` is null on the last page. */
+export const auditLogPageSchema = z.object({
+  entries: z.array(auditLogEntrySchema),
+  nextCursor: idSchema.nullable(),
+});
+export type AuditLogPage = z.infer<typeof auditLogPageSchema>;
 
 export const serviceStatusSchema = z.enum(['up', 'down']);
 export type ServiceStatus = z.infer<typeof serviceStatusSchema>;
