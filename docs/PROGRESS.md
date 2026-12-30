@@ -122,3 +122,75 @@ Commits 1 to 10 were also each installed, linted, typechecked, built and tested 
 - Expired refresh tokens and closed invitations are never deleted.
 - Email addresses are not verified at signup, and signup reveals whether an email is taken.
 - `GET /projects` and `GET /members` are not paginated; the audit log is.
+
+## Prompt 3: API keys, rate limiter and usage metering (done, 30 Dec 2026)
+
+### Built
+
+- API keys with scopes: create, list, rotate with an optional grace period, revoke. Audited.
+- The public `/v1` API (`ping`, projects), for API keys only.
+- A sliding-window rate limiter in Lua for `/v1`, login and the dashboard, with a 100 ms limit on every
+  wait for Redis.
+- Usage counts per minute in Redis, flushed to Postgres every 15 seconds; `GET /usage` and
+  `GET /usage/live`.
+- A logger that masks keys, tokens and cookies.
+
+How each part works is in `docs/architecture.md`.
+
+### Commits
+
+1. P3: tests on any test database, reached by address
+2. P3: keep secrets out of the logs
+3. P3: API keys: create, list, rotate and revoke
+4. P3: bounded Redis calls and an orderly shutdown
+5. P3: public /v1 API with API key authentication
+6. P3: sliding-window rate limiter in Lua
+7. P3: rate limits for /v1, login and the dashboard
+8. P3: usage metering and the flush to Postgres
+9. P3: usage history and live usage
+10. P3: key, limiter and metering docs
+11. P3: progress log
+
+### VERIFY, from a fresh volume
+
+| Step | Result |
+| --- | --- |
+| 1. Lint, typecheck, build | Pass, without the Turborepo cache |
+| 2. Key tests | Pass |
+| 3. Isolation with keys | Pass |
+| 4. Limiter (a to h) | Pass; 4a ran 10 times with 20 x 200 and 30 x 429 each time |
+| 5. Metering | Pass: 20 allowed and 7 blocked, the same after a second flush |
+| 6. `docs/architecture.md` | Updated |
+| Live: 30 parallel `GET /v1/ping` on FREE | 20 x 200, 10 x 429 |
+
+226 API tests and 79 shared tests passed. Commits 1 to 10 were also each installed, linted, typechecked,
+built and tested in a clean clone.
+
+### Decisions where the prompt was open
+
+- A project records either the user or the API key that created it (migration `0003`). Project changes
+  are not audited for anyone, so requests with a key write no audit entries.
+- A rotated key keeps its name, scopes and expiry. The grace period is at most 7 days.
+- `projects:write` does not include reading. All keys of a tenant share one limit.
+- The login limit counts successful attempts too.
+- The time in `X-RateLimit-Reset` is Unix seconds.
+- "Allowed" usage includes requests that end in 403 or 404.
+
+### Fixed in earlier work
+
+- The database pool closed before the requests in progress were finished, so a shutdown could fail them.
+- Tests reached Postgres and Redis by the name `localhost`, whose lookup sometimes takes 5 seconds on
+  this Mac. They now use `127.0.0.1`.
+
+### Known and deferred
+
+- **The exact-count tests can fail on a busy machine.** If Redis takes over 100 ms, the limiter lets
+  requests through, as specified, and the count is no longer 20. In Docker on this Mac that happened to 2
+  of 1,672 bursts of 50 commands. `v1-limit.test.ts` failed this way in full runs while Prompt 3 was
+  built. `pnpm test` no longer runs the shared and API tests at the same time, which makes it rarer. A
+  failure of the `skipped` check in that file has this cause.
+- `trust proxy` is not set. Behind the Next.js proxy every login would come from the proxy's address, so
+  the login limit would be per email only. Settle this with the `/api/*` forwarding.
+- Usage counts are lost while Redis is down.
+- Unknown `/v1` paths and malformed JSON fail before authentication: no rate limit headers, not counted.
+- Revoked and expired keys are never deleted.
