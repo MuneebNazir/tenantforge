@@ -1,5 +1,5 @@
 import type { Permission } from '@tenantforge/shared';
-import { FolderKanbanIcon, type LucideIcon, UsersIcon } from 'lucide-react';
+import { FolderKanbanIcon, KeyRoundIcon, type LucideIcon, UsersIcon } from 'lucide-react';
 
 interface NavigationItem {
   href: string;
@@ -12,4 +12,5 @@ interface NavigationItem {
 export const NAVIGATION: readonly NavigationItem[] = [
   { href: '/projects', label: 'Projects', icon: FolderKanbanIcon, permission: 'projects:read' },
   { href: '/members', label: 'Members', icon: UsersIcon, permission: 'members:read' },
+  { href: '/api-keys', label: 'API keys', icon: KeyRoundIcon, permission: 'api_keys:read' },
 ];
