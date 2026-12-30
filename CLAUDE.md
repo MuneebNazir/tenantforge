@@ -90,6 +90,9 @@ docker/postgres/init/    roles, databases and default privileges (runs on an emp
 - Relative imports end in `.js` (NodeNext ESM). In API tests import `jest`, `describe` and so on
   from `@jest/globals`.
 - A request may only wait for Redis through `FastRedis`, and must work out what to do when it fails.
+- Tests that count allowed requests exactly start the app with `EXACT_COUNTS`; otherwise a slow Redis lets some
+  through uncounted.
+- Race tests are in `test/concurrency`. They make the requests overlap with `raceForLock`, and run 10 times each.
 - Tests that sign in more than 5 times with one email need an empty Redis: `emptyDatabase()` clears both.
 - Every route has one access decorator from `context/access.ts` and a row in `docs/route-matrix.md`, which
   `test/routes.test.ts` compares with the running API. No handler input may name a tenant

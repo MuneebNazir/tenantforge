@@ -2,104 +2,31 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 import { Logger } from '@nestjs/common';
-import type { Plan } from '@tenantforge/shared';
-import request, { type Response } from 'supertest';
+import request from 'supertest';
 import type { Env } from '../../src/config/env.js';
 import { RateLimiter } from '../../src/rate-limit/rate-limiter.js';
-import { createApiKey, startApp, switchTo, type TestApp } from '../helpers/app.js';
-import {
-  addTenant,
-  emptyDatabase,
-  releaseTogether,
-  setPlan,
-  withRedis,
-} from '../helpers/database.js';
+import { createApiKey, EXACT_COUNTS, startApp, type TestApp } from '../helpers/app.js';
+import { emptyDatabase, setPlan, withRedis } from '../helpers/database.js';
+import { burst, countByStatus, header, ping, tenantWithKey } from '../helpers/rate-limit.js';
 import { eventually, type RedisProxy, startRedisProxy } from '../helpers/redis-proxy.js';
 
-/** A tenant with an owner's session and an API key. */
-async function tenantWithKey(t: TestApp, name: string, plan: Plan = 'FREE') {
-  const { agent, userId } = await t.signUp(`${name.toLowerCase()}@example.test`);
-  const tenant = await addTenant(name, { [userId]: 'OWNER' });
-  await setPlan(tenant.id, plan);
-  await switchTo(agent, tenant);
-  const { key } = await createApiKey(agent);
-  return { agent, tenant, key };
-}
-
-const ping = (t: TestApp, key: string) => t.client(key).get('/v1/ping');
-const header = (response: Response, name: string) => Number(response.headers[name]);
 const RATE_HEADERS = ['x-ratelimit-limit', 'x-ratelimit-remaining', 'x-ratelimit-reset'];
-
-function countByStatus(responses: Response[]): Record<number, number> {
-  const counts: Record<number, number> = {};
-  for (const { status } of responses) counts[status] = (counts[status] ?? 0) + 1;
-  return counts;
-}
-
-/** Sends `count` requests that are all in progress at once. */
-async function burst(t: TestApp, key: string, count: number): Promise<Response[]> {
-  let peak = 0;
-  const responses = await releaseTogether(
-    () => Promise.all(Array.from({ length: count }, () => ping(t, key).then((r) => r))),
-    () => {
-      peak = Math.max(peak, t.inFlight());
-      return peak === count;
-    },
-  );
-  expect(peak).toBe(count);
-  return responses;
-}
 
 describe('the /v1 rate limit, with the limits of the plans', () => {
   let t: TestApp;
-  let other: TestApp;
 
   beforeAll(async () => {
-    t = await startApp();
-    other = await startApp();
+    t = await startApp(EXACT_COUNTS);
   });
-  const skipped = () => [t, other].map(({ app }) => app.get(RateLimiter).skipped);
-  let skippedBefore: number[];
+  const skipped = () => t.app.get(RateLimiter).skipped;
+  let skippedBefore: number;
   beforeEach(async () => {
     skippedBefore = skipped();
     await emptyDatabase();
   });
-  // A skipped request would explain a wrong count: Redis took longer than 100 ms.
-  afterEach(() => expect(skipped()).toEqual(skippedBefore));
-  afterAll(async () => {
-    await t.app.close();
-    await other.app.close();
-  });
-
-  // VERIFY 4a
-  it.each(Array.from({ length: 10 }, (_, i) => i + 1))(
-    'allows exactly 20 of 50 parallel requests on FREE (run %d of 10)',
-    async () => {
-      const { key } = await tenantWithKey(t, 'Acme');
-      expect(countByStatus(await burst(t, key, 50))).toEqual({ 200: 20, 429: 30 });
-    },
-  );
-
-  // VERIFY 4b
-  it('allows exactly 100 of 120 parallel requests on PRO', async () => {
-    const { key } = await tenantWithKey(t, 'Acme', 'PRO');
-    expect(countByStatus(await burst(t, key, 120))).toEqual({ 200: 100, 429: 20 });
-  });
-
-  it('counts exactly across two API instances and two keys of one tenant', async () => {
-    const { agent, key } = await tenantWithKey(t, 'Acme');
-    const second = await createApiKey(agent);
-    const responses = await releaseTogether(
-      () =>
-        Promise.all(
-          Array.from({ length: 50 }, (_, i) =>
-            ping(i % 2 ? t : other, i % 4 < 2 ? key : second.key).then((r) => r),
-          ),
-        ),
-      () => t.inFlight() + other.inFlight() === 50,
-    );
-    expect(countByStatus(responses)).toEqual({ 200: 20, 429: 30 });
-  });
+  // A skipped request would explain a wrong count.
+  afterEach(() => expect(skipped()).toBe(skippedBefore));
+  afterAll(() => t.app.close());
 
   // VERIFY 4c
   it('counts X-RateLimit-Remaining down to 0, then answers 429 with Retry-After', async () => {
@@ -181,7 +108,7 @@ describe('the /v1 rate limit, with a window of 2 seconds', () => {
   let t: TestApp;
 
   beforeAll(async () => {
-    t = await startApp({ RATE_LIMIT_FREE: 5, RATE_LIMIT_WINDOW_MS: 2_000 });
+    t = await startApp({ ...EXACT_COUNTS, RATE_LIMIT_FREE: 5, RATE_LIMIT_WINDOW_MS: 2_000 });
   });
   beforeEach(emptyDatabase);
   afterAll(() => t.app.close());

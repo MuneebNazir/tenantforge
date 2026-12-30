@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import { base62, generateApiKey } from '../../src/api-keys/api-key-token.js';
 import { apiKeys, auditLog } from '../../src/db/schema.js';
 import { type Agent, startApp, switchTo, type TestApp } from '../helpers/app.js';
-import { addTenant, asMigrator, auditEntries, emptyDatabase, raceForLock } from '../helpers/database.js';
+import { addTenant, asMigrator, auditEntries, emptyDatabase } from '../helpers/database.js';
 
 const HOUR = 3_600_000;
 
@@ -218,19 +218,6 @@ describe('API keys in the dashboard', () => {
       }
       expect(await list()).toMatchObject([{ id, status: 'active' }]);
     });
-
-    it.each([0, 3600])(
-      'creates one new key from parallel rotations with a grace period of %d s',
-      async (gracePeriodSeconds) => {
-        const { id } = await create();
-        const responses = await raceForLock(
-          (tx) => tx.select().from(apiKeys).where(eq(apiKeys.id, id)).for('update'),
-          Array.from({ length: 5 }, () => () => rotate(id, { gracePeriodSeconds })),
-        );
-        expect(responses.map((response) => response.status).sort()).toEqual([201, 409, 409, 409, 409]);
-        expect((await list()).filter((key) => key.rotatedFrom === id)).toHaveLength(1);
-      },
-    );
   });
 
   it("answers 404 for another tenant's key, as for one that does not exist", async () => {

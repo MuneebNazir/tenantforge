@@ -41,6 +41,13 @@ describe('environment', () => {
     }
   });
 
+  it('waits 100 ms for Redis in production, whatever the environment says', () => {
+    expect(parseEnv({ ...valid, REDIS_DEADLINE_MS: '' }).REDIS_DEADLINE_MS).toBeUndefined();
+    expect(() => parseEnv({ ...valid, REDIS_DEADLINE_MS: '5000' })).toThrow(/REDIS_DEADLINE_MS/);
+    const test = parseEnv({ ...valid, NODE_ENV: 'test', REDIS_DEADLINE_MS: '5000' });
+    expect(test.REDIS_DEADLINE_MS).toBe(5000);
+  });
+
   it.each(['', '*', 'app.example.com', 'https://app.example.com/', 'https://a.test/path'])(
     'refuses "%s" in ALLOWED_ORIGINS',
     (ALLOWED_ORIGINS) => {

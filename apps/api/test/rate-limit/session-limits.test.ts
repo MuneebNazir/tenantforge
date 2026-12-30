@@ -3,7 +3,7 @@ import { Logger } from '@nestjs/common';
 import type { Response } from 'supertest';
 import { LoginLimiter } from '../../src/auth/login-limiter.js';
 import { RateLimiter } from '../../src/rate-limit/rate-limiter.js';
-import { PASSWORD, startApp, type TestApp } from '../helpers/app.js';
+import { EXACT_COUNTS, PASSWORD, startApp, type TestApp } from '../helpers/app.js';
 import { emptyDatabase, withRedis } from '../helpers/database.js';
 
 const EMAIL = 'ann@example.test';
@@ -12,7 +12,7 @@ describe('limits for people', () => {
   let t: TestApp;
 
   beforeAll(async () => {
-    t = await startApp();
+    t = await startApp(EXACT_COUNTS);
   });
   beforeEach(emptyDatabase);
   afterAll(() => t.app.close());
@@ -38,17 +38,6 @@ describe('limits for people', () => {
       expect(wait).toBeLessThanOrEqual(15 * 60);
 
       expect((await login('bob@example.test', PASSWORD)).status).toBe(200);
-    });
-
-    it('lets exactly 5 of 12 parallel attempts reach the password check', async () => {
-      await t.signUp(EMAIL);
-      const responses = await Promise.all(
-        Array.from({ length: 12 }, () => login(EMAIL, 'wrong password').then((r) => r)),
-      );
-      expect(statuses(responses).sort()).toEqual([
-        ...Array<number>(5).fill(401),
-        ...Array<number>(7).fill(429),
-      ]);
     });
 
     it('limits an email that has no account in the same way', async () => {

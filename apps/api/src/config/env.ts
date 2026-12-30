@@ -37,11 +37,20 @@ const envSchema = z
     RATE_LIMIT_FREE: optionalCount,
     RATE_LIMIT_PRO: optionalCount,
     RATE_LIMIT_WINDOW_MS: optionalCount,
+    /**
+     * For tests that count requests exactly: how long a request waits for Redis, instead of 100 ms.
+     * On a slow machine Redis can take longer, and a request that is let through is not counted.
+     */
+    REDIS_DEADLINE_MS: optionalCount,
   })
   .refine(
     (env) => env.NODE_ENV !== 'production' || !env.JWT_SECRET.startsWith(LOCAL_SECRET_PREFIX),
     { path: ['JWT_SECRET'], message: 'Set a private value: the one in .env.example is public' },
-  );
+  )
+  .refine((env) => env.NODE_ENV !== 'production' || env.REDIS_DEADLINE_MS === undefined, {
+    path: ['REDIS_DEADLINE_MS'],
+    message: 'Only for tests: production waits 100 ms',
+  });
 export type Env = z.infer<typeof envSchema>;
 
 /** Reads and validates the API's environment. */

@@ -292,6 +292,8 @@ seconds is dropped, and a new one is tried at least once a second. The API also 
 Anything a request waits for goes through `FastRedis`, which gives up after 100 ms. A command that was
 already sent can still run late, so after a timeout no more are sent until that one is settled. In an
 outage only the requests in progress at its start wait 100 ms, and little is left to run afterwards.
+`REDIS_DEADLINE_MS` replaces the 100 ms for tests that count requests exactly, since a busy machine can be slower.
+Production refuses to start with it.
 
 | Key | Content |
 | --- | --- |

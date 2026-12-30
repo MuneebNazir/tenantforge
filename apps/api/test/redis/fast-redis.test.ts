@@ -130,7 +130,7 @@ describe('FastRedis', () => {
 
   it('does not mistake a busy process for a slow Redis', async () => {
     // Without the proxy, which runs in this process and would be held up too.
-    const reply = new FastRedis(direct).run((redis) => redis.incr('n'));
+    const reply = new FastRedis(direct, {}).run((redis) => redis.incr('n'));
     const end = performance.now() + 250;
     while (performance.now() < end);
     expect(await reply).toBe(1);

@@ -44,5 +44,7 @@ export function useTestEnvironment() {
     RATE_LIMIT_FREE: '',
     RATE_LIMIT_PRO: '',
     RATE_LIMIT_WINDOW_MS: '',
+    // Empty: 100 ms, as in production. Tests that count exactly start the app with EXACT_COUNTS.
+    REDIS_DEADLINE_MS: '',
   });
 }

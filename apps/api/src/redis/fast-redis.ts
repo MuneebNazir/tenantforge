@@ -1,8 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Redis } from 'ioredis';
+import { ENV, type Env } from '../config/env.js';
 import { REDIS } from './redis.token.js';
 
-/** The longest a request waits for Redis. */
+/** The longest a request waits for Redis. Only tests can change it, with the variable of that name. */
 export const REDIS_DEADLINE_MS = 100;
 
 /**
@@ -15,8 +16,14 @@ export const REDIS_DEADLINE_MS = 100;
 @Injectable()
 export class FastRedis {
   private overdue = 0;
+  private readonly deadlineMs: number;
 
-  constructor(@Inject(REDIS) private readonly redis: Redis) {}
+  constructor(
+    @Inject(REDIS) private readonly redis: Redis,
+    @Inject(ENV) env: Pick<Env, 'REDIS_DEADLINE_MS'>,
+  ) {
+    this.deadlineMs = env.REDIS_DEADLINE_MS ?? REDIS_DEADLINE_MS;
+  }
 
   run<T>(command: (redis: Redis) => Promise<T>): Promise<T> {
     if (this.overdue > 0) {
@@ -30,12 +37,12 @@ export class FastRedis {
         if (!settled) {
           late = true;
           this.overdue++;
-          reject(new Error(`Redis did not answer within ${REDIS_DEADLINE_MS} ms`));
+          reject(new Error(`Redis did not answer within ${this.deadlineMs} ms`));
         }
       };
       // If this process was too busy to read the reply, the timer fires first even though the reply
       // is there. setImmediate runs after waiting input has been read.
-      const timer = setTimeout(() => setImmediate(giveUp), REDIS_DEADLINE_MS);
+      const timer = setTimeout(() => setImmediate(giveUp), this.deadlineMs);
       const settle = () => {
         settled = true;
         clearTimeout(timer);

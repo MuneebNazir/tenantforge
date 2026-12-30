@@ -128,26 +128,6 @@ describe('sessions', () => {
       expect((await refresh(second)).status).toBe(401);
     });
 
-    it('lets exactly one of two parallel uses succeed, then revokes the family', async () => {
-      const token = await newSession();
-      const responses = await Promise.all([refresh(token), refresh(token)]);
-      expect(responses.map((response) => response.status).sort()).toEqual([204, 401]);
-      const rows = await asMigrator((db) => db.select().from(refreshTokens));
-      expect(rows).toHaveLength(2);
-      expect(rows.every((row) => row.revokedAt !== null)).toBe(true);
-    });
-
-    it('leaves nothing usable when a reuse races with a rotation', async () => {
-      for (let i = 0; i < 10; i++) {
-        await emptyDatabase();
-        const first = await newSession();
-        const second = cookiesOf(await refresh(first)).tf_refresh!.value;
-        await Promise.all([refresh(second), refresh(first)]);
-        const rows = await asMigrator((db) => db.select().from(refreshTokens));
-        expect(rows.filter((row) => row.revokedAt === null)).toEqual([]);
-      }
-    });
-
     it("leaves the user's other sessions alone when one is revoked", async () => {
       const first = await newSession();
       const other = cookiesOf(await login(EMAIL, PASSWORD)).tf_refresh!.value;

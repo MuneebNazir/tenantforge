@@ -13,6 +13,12 @@ import { type Mail, Mailer } from '../../src/mail/mailer.js';
 export const ORIGIN = 'http://web.test';
 export const PASSWORD = 'correct horse battery';
 
+/**
+ * For tests that count requests exactly. A request is let through uncounted if Redis takes longer
+ * than 100 ms, which a busy machine can cause. That rule has tests of its own, with the real 100 ms.
+ */
+export const EXACT_COUNTS: Partial<Env> = { REDIS_DEADLINE_MS: 5_000 };
+
 /** Keeps emails instead of sending them. */
 export class MailboxMailer extends Mailer {
   readonly mails: Mail[] = [];

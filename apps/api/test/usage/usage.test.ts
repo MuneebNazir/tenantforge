@@ -9,7 +9,7 @@ import { usageRollups } from '../../src/db/schema.js';
 import { FastRedis } from '../../src/redis/fast-redis.js';
 import { bucketKey, minuteOf, startOf, USAGE_MINUTES, usageField } from '../../src/usage/usage-buckets.js';
 import { UsageFlusher } from '../../src/usage/usage-flusher.js';
-import { type Agent, createApiKey, startApp, switchTo, type TestApp } from '../helpers/app.js';
+import { type Agent, createApiKey, EXACT_COUNTS, startApp, switchTo, type TestApp } from '../helpers/app.js';
 import { addTenant, asMigrator, emptyDatabase, setPlan, withRedis } from '../helpers/database.js';
 
 const MINUTE_MS = 60_000;
@@ -24,7 +24,7 @@ describe('usage', () => {
   let thisMinute: number;
 
   beforeAll(async () => {
-    t = await startApp();
+    t = await startApp(EXACT_COUNTS);
   });
   beforeEach(async () => {
     await emptyDatabase();

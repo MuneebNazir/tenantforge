@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 import type { Role } from '@tenantforge/shared';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { memberships, tenants } from '../../src/db/schema.js';
 import { startApp, switchTo, type TestApp } from '../helpers/app.js';
 import {
@@ -208,43 +208,6 @@ describe('members', () => {
     expect(response.body).toMatchObject({ error: { code: 'PERMISSION_DENIED' } });
     expect((await rolesIn(tenant.id))[member.userId]).toBe('ADMIN');
     await admin.agent.get('/members').expect(200);
-  });
-
-  describe('two OWNERs acting on each other in parallel', () => {
-    const ownerRows = (tenantId: string) => (tx: MigratorTx) =>
-      tx
-        .select()
-        .from(memberships)
-        .where(and(eq(memberships.tenantId, tenantId), eq(memberships.role, 'OWNER')))
-        .for('update');
-
-    // VERIFY 3g
-    it('leaves exactly one OWNER when they demote each other, 20 times out of 20', async () => {
-      const { tenant, ann, bob } = await team({ ann: 'OWNER', bob: 'OWNER' });
-      for (let run = 1; run <= 20; run++) {
-        await setRole(tenant.id, ann.userId, 'OWNER');
-        await setRole(tenant.id, bob.userId, 'OWNER');
-        const demote = (actor: typeof ann, target: typeof ann) => () =>
-          actor.agent.patch(`/members/${target.userId}`).send({ role: 'MEMBER' });
-        const responses = await raceForLock(ownerRows(tenant.id), [
-          demote(ann, bob),
-          demote(bob, ann),
-        ]);
-        expect([run, ...responses.map((response) => response.status).sort()]).toEqual([run, 200, 403]);
-        expect(Object.values(await rolesIn(tenant.id)).sort()).toEqual(['MEMBER', 'OWNER']);
-      }
-      expect(await auditEntries(tenant.id)).toHaveLength(20);
-    });
-
-    it('leaves exactly one OWNER when they both leave', async () => {
-      const { tenant, ann, bob } = await team({ ann: 'OWNER', bob: 'OWNER' });
-      const responses = await raceForLock(
-        ownerRows(tenant.id),
-        [ann, bob].map(({ agent }) => () => agent.post('/members/leave')),
-      );
-      expect(responses.map((response) => response.status).sort()).toEqual([204, 409]);
-      expect(Object.values(await rolesIn(tenant.id))).toEqual(['OWNER']);
-    });
   });
 
   it('uses the role from inside the transaction, not the one the guard read', async () => {

@@ -43,4 +43,6 @@ export const API_ENV = {
   RATE_LIMIT_FREE: '',
   RATE_LIMIT_PRO: '',
   RATE_LIMIT_WINDOW_MS: '',
+  // Some tests count successes exactly; a busy machine must not let requests through uncounted.
+  REDIS_DEADLINE_MS: '5000',
 };

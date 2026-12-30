@@ -6,7 +6,7 @@ import { apiKeys, tenants, usageRollups } from '../../src/db/schema.js';
 import { REDIS } from '../../src/redis/redis.token.js';
 import { bucketKey, minuteOf, startOf, USAGE_MINUTES, usageField } from '../../src/usage/usage-buckets.js';
 import { UsageFlusher } from '../../src/usage/usage-flusher.js';
-import { type Agent, createApiKey, startApp, switchTo, type TestApp } from '../helpers/app.js';
+import { type Agent, createApiKey, EXACT_COUNTS, startApp, switchTo, type TestApp } from '../helpers/app.js';
 import { addTenant, asMigrator, emptyDatabase, withRedis } from '../helpers/database.js';
 import { eventually } from '../helpers/redis-proxy.js';
 
@@ -21,8 +21,8 @@ describe('usage metering', () => {
   let acme: { id: string };
 
   beforeAll(async () => {
-    t = await startApp();
-    other = await startApp();
+    t = await startApp(EXACT_COUNTS);
+    other = await startApp(EXACT_COUNTS);
   });
   beforeEach(async () => {
     await emptyDatabase();

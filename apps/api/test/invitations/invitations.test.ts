@@ -13,7 +13,6 @@ import {
   asMigrator,
   auditEntries,
   emptyDatabase,
-  raceForLock,
   rolesIn,
 } from '../helpers/database.js';
 
@@ -150,11 +149,10 @@ describe('invitations', () => {
       await owner.agent.delete(`/invitations/${invitation.id}`).expect(204);
     });
 
-    it('allows one pending invitation per email, also in parallel', async () => {
+    it('allows one pending invitation per email', async () => {
       const { inviter } = await workspace();
       const send = () => inviter.agent.post('/invitations').send({ email: GUEST, role: 'MEMBER' });
-      const responses = await Promise.all([send(), send()]);
-      expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+      expect((await send()).status).toBe(201);
       expect((await send()).body).toMatchObject({ error: { code: 'INVITATION_PENDING' } });
       expect(t.mailbox.mails).toHaveLength(1);
     });
@@ -374,26 +372,6 @@ describe('invitations', () => {
       const again = await accept(guest.agent, used.token);
       expect(again.status).toBe(410);
       expect(again.body).toMatchObject({ error: { code: 'INVITATION_USED' } });
-    });
-
-    // VERIFY 3h
-    it('creates one membership when accepted twice in parallel', async () => {
-      const { tenant, inviter } = await workspace();
-      const { invitation, token } = await invite(inviter.agent);
-      const guest = await t.signUp(GUEST);
-      const responses = await raceForLock(
-        (tx) => tx.select().from(invitations).where(eq(invitations.id, invitation.id)).for('update'),
-        [() => accept(guest.agent, token), () => accept(guest.agent, token)],
-      );
-      expect(responses.map((response) => response.status).sort()).toEqual([200, 410]);
-      expect(await rolesIn(tenant.id)).toEqual({
-        [inviter.userId]: 'OWNER',
-        [guest.userId]: 'MEMBER',
-      });
-      const accepted = (await auditEntries(tenant.id)).filter(
-        (entry) => entry.action === 'invitation.accepted',
-      );
-      expect(accepted).toHaveLength(1);
     });
 
     it('leaves an existing member and the invitation as they are', async () => {

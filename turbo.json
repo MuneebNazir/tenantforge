@@ -71,7 +71,8 @@
         "MAIL_FROM",
         "RATE_LIMIT_FREE",
         "RATE_LIMIT_PRO",
-        "RATE_LIMIT_WINDOW_MS"
+        "RATE_LIMIT_WINDOW_MS",
+        "REDIS_DEADLINE_MS"
       ]
     }
   }
