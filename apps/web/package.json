@@ -10,7 +10,8 @@
     "lint": "next typegen && eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test --project=tests",
+    "screenshots": "playwright test --project=screenshots"
   },
   "dependencies": {
     "@tenantforge/shared": "workspace:*",

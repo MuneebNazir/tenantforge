@@ -24,6 +24,7 @@ First run: `cp .env.example .env`, `docker compose up -d --wait`, `pnpm install`
 | `pnpm lint`, `pnpm typecheck`, `pnpm build` | Across all workspaces |
 | `pnpm test` | All tests. Needs the compose services; migrates and uses `tenantforge_test` |
 | `pnpm test:e2e` | Browser tests (Playwright) against the production builds, which it makes first. Needs the compose services, ports 3100 and 4100 free, and once `cd apps/web && pnpm exec playwright install chromium`. Seeds and uses `tenantforge_test` |
+| `pnpm screenshots` | Retakes `docs/screenshots` with Playwright, in the same way. Look at the pictures before you commit them |
 | `pnpm db:generate --name=<name>` | SQL migration from changes in `schema.ts` |
 | `pnpm db:generate --custom --name=<name>` | Empty migration for hand-written SQL |
 | `pnpm db:migrate`, `pnpm db:seed` | Apply migrations, seed (safe to rerun), as `tf_migrator` |
@@ -56,7 +57,8 @@ apps/api/test/           integration tests; helpers/ has the test app and databa
 apps/web/src/            Next.js App Router; components/ui is shadcn/ui
 apps/web/src/proxy.ts    runs before every page: no session cookie, no page
 apps/web/src/lib/        api.ts and session.ts for the browser, server/api.ts for server components
-apps/web/e2e/            browser tests; support/ starts from a freshly seeded test database
+apps/web/e2e/            browser tests; support/ starts from a freshly seeded test database;
+                         screenshots/ is a Playwright project of its own
 packages/shared/src/     zod schemas, permission matrix, plan limits, shared types
 docker/postgres/init/    roles, databases and default privileges (runs on an empty volume only)
 ```

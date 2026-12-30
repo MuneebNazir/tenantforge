@@ -7,6 +7,11 @@ import { API_DIR, API_ENV, API_PORT, WEB_URL } from './e2e/support/env';
  */
 export default defineConfig({
   testDir: 'e2e',
+  projects: [
+    { name: 'tests' },
+    // Not part of the tests, because it changes files that are committed.
+    { name: 'screenshots', testMatch: 'screenshots/*.ts' },
+  ],
   globalSetup: './e2e/support/global-setup.ts',
   // The tests share one API, one database and the rate limits.
   workers: 1,
