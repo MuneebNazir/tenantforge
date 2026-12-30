@@ -32,6 +32,11 @@ const ROUTES = {
   'DELETE /invitations/:id': 'invitations:revoke',
   'GET /invitations/preview': 'public',
   'POST /invitations/accept': 'login',
+  'GET /projects': 'projects:read',
+  'POST /projects': 'projects:create',
+  'GET /projects/:id': 'projects:read',
+  'PATCH /projects/:id': 'projects:update',
+  'DELETE /projects/:id': 'projects:delete',
 };
 
 it('exposes exactly the expected routes, each with its access rule', () => {

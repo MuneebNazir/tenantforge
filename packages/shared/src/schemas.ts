@@ -127,6 +127,10 @@ export const projectSchema = z.object({
 });
 export type Project = z.infer<typeof projectSchema>;
 
+/** For creating and for updating: the name is all a client can set. */
+export const projectInputSchema = z.object({ name: nameSchema });
+export type ProjectInput = z.infer<typeof projectInputSchema>;
+
 export const serviceStatusSchema = z.enum(['up', 'down']);
 export type ServiceStatus = z.infer<typeof serviceStatusSchema>;
 
