@@ -30,7 +30,7 @@
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["API_PORT", "WEB_PORT"]
+      "passThroughEnv": ["API_PORT", "WEB_PORT", "DATABASE_URL"]
     }
   }
 }

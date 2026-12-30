@@ -1,8 +1,11 @@
 import { z } from 'zod';
 import { loadRootEnvFile } from './env-file.js';
 
+export const ENV = Symbol('ENV');
+
 const envSchema = z.object({
   API_PORT: z.coerce.number().int().min(1).max(65535).default(4100),
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
 });
 export type Env = z.infer<typeof envSchema>;
 
