@@ -17,6 +17,26 @@ export const slugSchema = z
 
 export const nameSchema = z.string().trim().min(1).max(120);
 
+/** The upper limit keeps a huge input from tying up the password hash. */
+export const passwordSchema = z.string().min(8).max(128);
+
+export const userSchema = z.object({ id: idSchema, email: emailSchema, name: nameSchema });
+export type User = z.infer<typeof userSchema>;
+
+export const userResponseSchema = z.object({ user: userSchema });
+export type UserResponse = z.infer<typeof userResponseSchema>;
+
+export const signupSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+  name: nameSchema,
+});
+export type SignupInput = z.infer<typeof signupSchema>;
+
+/** Only an upper limit on the password, so the rules for new ones can change later. */
+export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1).max(128) });
+export type LoginInput = z.infer<typeof loginSchema>;
+
 export const tenantSchema = z.object({
   id: idSchema,
   name: nameSchema,

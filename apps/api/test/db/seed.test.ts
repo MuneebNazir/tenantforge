@@ -42,6 +42,18 @@ describe('seed, run twice as tf_migrator', () => {
     ]);
   });
 
+  it('makes Acme the workspace owner@acme.test joined first, which is where they sign in', async () => {
+    const rows = await db
+      .select({ tenant: tenants.slug, joinedAt: memberships.createdAt })
+      .from(memberships)
+      .innerJoin(tenants, eq(tenants.id, memberships.tenantId))
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(eq(users.email, 'owner@acme.test'))
+      .orderBy(asc(memberships.createdAt));
+    expect(rows.map((row) => row.tenant)).toEqual(['acme', 'globex']);
+    expect(rows[0]!.joinedAt.getTime()).toBeLessThan(rows[1]!.joinedAt.getTime());
+  });
+
   it('creates three projects per tenant, without duplicates', async () => {
     const rows = await db
       .select({ tenant: tenants.slug })

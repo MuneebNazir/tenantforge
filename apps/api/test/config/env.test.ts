@@ -1,0 +1,37 @@
+import { describe, expect, it } from '@jest/globals';
+import { parseEnv } from '../../src/config/env.js';
+
+const LOCAL_SECRET = 'local_dev_only_jwt_secret_never_use_in_production';
+const valid = {
+  NODE_ENV: 'production',
+  DATABASE_URL: 'postgresql://app:x@db/app',
+  REDIS_URL: 'redis://redis',
+  JWT_SECRET: 'a-private-value-of-at-least-32-characters',
+  ALLOWED_ORIGINS: 'https://app.example.com, https://admin.example.com:8443',
+};
+
+describe('environment', () => {
+  it('accepts a complete production environment', () => {
+    expect(parseEnv(valid)).toMatchObject({
+      ALLOWED_ORIGINS: ['https://app.example.com', 'https://admin.example.com:8443'],
+      REFRESH_COOKIE_PATH: '/auth',
+    });
+  });
+
+  it('refuses a missing or short JWT_SECRET, without printing it', () => {
+    expect(() => parseEnv({ ...valid, JWT_SECRET: undefined })).toThrow(/JWT_SECRET/);
+    expect(() => parseEnv({ ...valid, JWT_SECRET: 'too-short' })).toThrow(/^(?!.*too-short).*JWT_SECRET/s);
+  });
+
+  it('refuses the JWT_SECRET from .env.example in production only', () => {
+    expect(() => parseEnv({ ...valid, JWT_SECRET: LOCAL_SECRET })).toThrow(/JWT_SECRET/);
+    expect(parseEnv({ ...valid, NODE_ENV: 'development', JWT_SECRET: LOCAL_SECRET })).toBeTruthy();
+  });
+
+  it.each(['', '*', 'app.example.com', 'https://app.example.com/', 'https://a.test/path'])(
+    'refuses "%s" in ALLOWED_ORIGINS',
+    (ALLOWED_ORIGINS) => {
+      expect(() => parseEnv({ ...valid, ALLOWED_ORIGINS })).toThrow(/ALLOWED_ORIGINS/);
+    },
+  );
+});

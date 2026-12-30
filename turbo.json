@@ -35,7 +35,16 @@
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["API_PORT", "WEB_PORT", "DATABASE_URL", "REDIS_URL"]
+      "passThroughEnv": [
+        "NODE_ENV",
+        "API_PORT",
+        "WEB_PORT",
+        "DATABASE_URL",
+        "REDIS_URL",
+        "JWT_SECRET",
+        "ALLOWED_ORIGINS",
+        "REFRESH_COOKIE_PATH"
+      ]
     }
   }
 }

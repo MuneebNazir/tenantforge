@@ -20,4 +20,11 @@ export function useTestEnvironment() {
     }
     process.env[name] = value;
   }
+  // Fixed values, so results do not depend on the developer's .env.
+  Object.assign(process.env, {
+    NODE_ENV: 'test',
+    JWT_SECRET: 'jwt-secret-for-tests-only-0123456789',
+    ALLOWED_ORIGINS: 'http://web.test,http://other-web.test',
+    REFRESH_COOKIE_PATH: '/auth',
+  });
 }

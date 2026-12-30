@@ -3,17 +3,45 @@ import { loadRootEnvFile } from './env-file.js';
 
 export const ENV = Symbol('ENV');
 
-const envSchema = z.object({
-  API_PORT: z.coerce.number().int().min(1).max(65535).default(4100),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  REDIS_URL: z.url({ protocol: /^rediss?$/ }),
-});
+/** Marks the secrets in .env.example. They are public, so production refuses them. */
+const LOCAL_SECRET_PREFIX = 'local_dev_';
+
+const originList = z
+  .string()
+  .transform((value) => value.split(',').map((origin) => origin.trim()))
+  .pipe(z.array(z.string().refine(isWebOrigin, 'Use http(s)://host[:port], without a path')));
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    API_PORT: z.coerce.number().int().min(1).max(65535).default(4100),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    REDIS_URL: z.url({ protocol: /^rediss?$/ }),
+    /** Signs access tokens. Changing it makes every access token invalid. */
+    JWT_SECRET: z.string().min(32),
+    /** Origins, separated by commas, whose pages may send requests that change something. */
+    ALLOWED_ORIGINS: originList,
+    /** The path of /auth as the browser sees it, which a proxy in front of the API can change. */
+    REFRESH_COOKIE_PATH: z.string().startsWith('/').default('/auth'),
+  })
+  .refine(
+    (env) => env.NODE_ENV !== 'production' || !env.JWT_SECRET.startsWith(LOCAL_SECRET_PREFIX),
+    { path: ['JWT_SECRET'], message: 'Set a private value: the one in .env.example is public' },
+  );
 export type Env = z.infer<typeof envSchema>;
 
 /** Reads and validates the API's environment. */
 export function loadEnv(): Env {
   loadRootEnvFile();
-  const result = envSchema.safeParse(process.env);
+  return parseEnv(process.env);
+}
+
+function isWebOrigin(value: string): boolean {
+  return /^https?:/.test(value) && URL.canParse(value) && new URL(value).origin === value;
+}
+
+export function parseEnv(source: Record<string, string | undefined>): Env {
+  const result = envSchema.safeParse(source);
   if (!result.success) {
     throw new Error(`Invalid environment:\n${z.prettifyError(result.error)}`);
   }

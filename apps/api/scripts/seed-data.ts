@@ -18,6 +18,7 @@ const TENANTS = [
   { slug: 'globex', name: 'Globex', plan: 'FREE' },
 ] as const;
 
+// In the order they joined. Signing in opens the workspace joined first: Acme for owner@acme.test.
 const MEMBERSHIPS = [
   { tenant: 'acme', user: 'owner@acme.test', role: 'OWNER' },
   { tenant: 'acme', user: 'admin@acme.test', role: 'ADMIN' },
@@ -47,6 +48,7 @@ export async function seed(db: NodePgDatabase): Promise<void> {
     USERS.map(async (user) => ({ ...user, passwordHash: await hashPassword(SEED_PASSWORD) })),
   );
 
+  const now = Date.now();
   await db.transaction(async (tx) => {
     await tx.insert(users).values(userRows).onConflictDoNothing();
     await tx
@@ -75,10 +77,12 @@ export async function seed(db: NodePgDatabase): Promise<void> {
     await tx
       .insert(memberships)
       .values(
-        MEMBERSHIPS.map(({ tenant, user, role }) => ({
+        MEMBERSHIPS.map(({ tenant, user, role }, index) => ({
           tenantId: idOf(tenantIds, tenant),
           userId: idOf(userIds, user),
           role,
+          // now() is the same for the whole transaction, which would leave the order to chance.
+          createdAt: new Date(now - (MEMBERSHIPS.length - index) * 1000),
         })),
       )
       .onConflictDoNothing();

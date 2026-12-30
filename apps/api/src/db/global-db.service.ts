@@ -45,6 +45,14 @@ export class GlobalDb {
   delete<T extends GlobalTable>(table: T) {
     return this.client.delete(table);
   }
+
+  /**
+   * Waits for, then holds until the transaction ends, a lock on one family of refresh tokens. Row
+   * locks would not do: they miss a token that a concurrent rotation is about to add.
+   */
+  async lockTokenFamily(familyId: string): Promise<void> {
+    await this.client.execute(sql`select pg_advisory_xact_lock(hashtextextended(${familyId}, 0))`);
+  }
 }
 
 /** Access to the global tables and to the two lookups that run before a tenant is known. */
