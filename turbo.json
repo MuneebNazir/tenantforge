@@ -43,7 +43,10 @@
         "REDIS_URL",
         "JWT_SECRET",
         "ALLOWED_ORIGINS",
-        "REFRESH_COOKIE_PATH"
+        "REFRESH_COOKIE_PATH",
+        "WEB_URL",
+        "SMTP_URL",
+        "MAIL_FROM"
       ]
     }
   }

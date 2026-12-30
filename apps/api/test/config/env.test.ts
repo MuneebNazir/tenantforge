@@ -8,6 +8,9 @@ const valid = {
   REDIS_URL: 'redis://redis',
   JWT_SECRET: 'a-private-value-of-at-least-32-characters',
   ALLOWED_ORIGINS: 'https://app.example.com, https://admin.example.com:8443',
+  WEB_URL: 'https://app.example.com',
+  SMTP_URL: 'smtps://user:x@smtp.example.com',
+  MAIL_FROM: 'no-reply@example.com',
 };
 
 describe('environment', () => {

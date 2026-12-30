@@ -6,6 +6,7 @@ import { ContextModule } from './context/context.module.js';
 import { DbModule } from './db/index.js';
 import { HealthModule } from './health/health.module.js';
 import { HttpModule } from './http/http.module.js';
+import { InvitationsModule } from './invitations/invitations.module.js';
 import { MembersModule } from './members/members.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { WorkspacesModule } from './workspaces/workspaces.module.js';
@@ -22,6 +23,7 @@ import { WorkspacesModule } from './workspaces/workspaces.module.js';
     HealthModule,
     WorkspacesModule,
     MembersModule,
+    InvitationsModule,
   ],
 })
 export class AppModule {}

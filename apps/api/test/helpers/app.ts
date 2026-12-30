@@ -6,16 +6,34 @@ import { Test } from '@nestjs/testing';
 import request, { type Response } from 'supertest';
 import { AppModule } from '../../src/app.module.js';
 import { ENV, type Env, loadEnv } from '../../src/config/env.js';
+import { type Mail, Mailer } from '../../src/mail/mailer.js';
 
 /** In ALLOWED_ORIGINS for tests; see setup/test-env.mjs. */
 export const ORIGIN = 'http://web.test';
 export const PASSWORD = 'correct horse battery';
 
+/** Keeps emails instead of sending them. */
+export class MailboxMailer extends Mailer {
+  readonly mails: Mail[] = [];
+  failing = false;
+
+  send(mail: Mail): Promise<void> {
+    if (this.failing) {
+      return Promise.reject(new Error('connection refused'));
+    }
+    this.mails.push(mail);
+    return Promise.resolve();
+  }
+}
+
 /** The whole API, plus any extra modules, on a free port so requests can run in parallel. */
 export async function startApp(env: Partial<Env> = {}, extra: Type[] = []) {
+  const mailbox = new MailboxMailer();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule, ...extra] })
     .overrideProvider(ENV)
     .useValue({ ...loadEnv(), ...env })
+    .overrideProvider(Mailer)
+    .useValue(mailbox)
     .compile();
   const app = moduleRef.createNestApplication<INestApplication<Server>>();
   await app.listen(0, '127.0.0.1');
@@ -27,6 +45,7 @@ export async function startApp(env: Partial<Env> = {}, extra: Type[] = []) {
   return {
     app,
     url,
+    mailbox,
     browser,
     /** Creates an account and returns a browser signed in to it. */
     async signUp(email: string) {

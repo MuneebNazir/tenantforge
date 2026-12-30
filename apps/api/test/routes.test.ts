@@ -26,6 +26,12 @@ const ROUTES = {
   'PATCH /members/:userId': 'members:update',
   'DELETE /members/:userId': 'members:remove',
   'POST /members/leave': 'member',
+  'GET /invitations': 'invitations:read',
+  'POST /invitations': 'invitations:create',
+  'POST /invitations/:id/resend': 'invitations:create',
+  'DELETE /invitations/:id': 'invitations:revoke',
+  'GET /invitations/preview': 'public',
+  'POST /invitations/accept': 'login',
 };
 
 it('exposes exactly the expected routes, each with its access rule', () => {

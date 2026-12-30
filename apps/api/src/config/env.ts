@@ -23,6 +23,10 @@ const envSchema = z
     ALLOWED_ORIGINS: originList,
     /** The path of /auth as the browser sees it, which a proxy in front of the API can change. */
     REFRESH_COOKIE_PATH: z.string().startsWith('/').default('/auth'),
+    /** Where the dashboard is served, for links in emails. */
+    WEB_URL: z.string().refine(isWebOrigin, 'Use http(s)://host[:port], without a path'),
+    SMTP_URL: z.url({ protocol: /^smtps?$/ }),
+    MAIL_FROM: z.string().min(1),
   })
   .refine(
     (env) => env.NODE_ENV !== 'production' || !env.JWT_SECRET.startsWith(LOCAL_SECRET_PREFIX),

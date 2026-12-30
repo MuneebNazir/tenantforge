@@ -92,6 +92,31 @@ export type Member = z.infer<typeof memberSchema>;
 export const changeRoleSchema = z.object({ role: roleSchema });
 export type ChangeRoleInput = z.infer<typeof changeRoleSchema>;
 
+export const invitationSchema = z.object({
+  id: idSchema,
+  email: emailSchema,
+  role: roleSchema,
+  /** A user id. */
+  invitedBy: idSchema,
+  expiresAt: z.iso.datetime(),
+  createdAt: z.iso.datetime(),
+});
+export type Invitation = z.infer<typeof invitationSchema>;
+
+export const createInvitationSchema = z.object({ email: emailSchema, role: roleSchema });
+export type CreateInvitationInput = z.infer<typeof createInvitationSchema>;
+
+export const invitationTokenSchema = z.object({ token: z.string().min(1).max(200) });
+export type InvitationTokenInput = z.infer<typeof invitationTokenSchema>;
+
+/** What anyone with the link may see. The email is masked. */
+export const invitationPreviewSchema = z.object({
+  tenantName: nameSchema,
+  role: roleSchema,
+  email: z.string(),
+});
+export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;
+
 export const projectSchema = z.object({
   id: idSchema,
   tenantId: idSchema,
