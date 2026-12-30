@@ -166,6 +166,8 @@ export const healthResponseSchema = z.object({
   status: z.enum(['ok', 'error']),
   database: serviceStatusSchema,
   redis: serviceStatusSchema,
+  /** Requests this API process did not count against a rate limit, because Redis did not answer. */
+  rate_limit_skipped: z.int().min(0),
 });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 

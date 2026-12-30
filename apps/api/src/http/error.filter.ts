@@ -9,6 +9,7 @@ import {
 import type { ErrorResponse } from '@tenantforge/shared';
 import { DrizzleQueryError } from 'drizzle-orm';
 import type { Response } from 'express';
+import { RateLimitedException } from '../rate-limit/rate-limited.exception.js';
 
 /**
  * Turns every failure into { error: { code, message } }. The code is the exception's errorCode, or
@@ -28,6 +29,9 @@ export class ErrorFilter implements ExceptionFilter {
     if (response.headersSent) {
       response.destroy();
       return;
+    }
+    if (exception instanceof RateLimitedException) {
+      response.setHeader('Retry-After', exception.retryAfterSeconds);
     }
     response.status(status).json({ error: { code, message } } satisfies ErrorResponse);
   }

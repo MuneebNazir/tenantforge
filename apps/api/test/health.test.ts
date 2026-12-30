@@ -30,21 +30,21 @@ describe('GET /health', () => {
   it('returns 200 when Postgres and Redis are up', async () => {
     expect(await getHealth()).toEqual({
       status: 200,
-      body: { status: 'ok', database: 'up', redis: 'up' },
+      body: { status: 'ok', database: 'up', redis: 'up', rate_limit_skipped: 0 },
     });
   });
 
   it('returns 503 when Redis is down', async () => {
     expect(await getHealth({ REDIS_URL: 'redis://127.0.0.1:1' })).toEqual({
       status: 503,
-      body: { status: 'error', database: 'up', redis: 'down' },
+      body: { status: 'error', database: 'up', redis: 'down', rate_limit_skipped: 0 },
     });
   });
 
   it('returns 503 when Postgres is down', async () => {
     expect(await getHealth({ DATABASE_URL: 'postgresql://x:x@127.0.0.1:1/x' })).toEqual({
       status: 503,
-      body: { status: 'error', database: 'down', redis: 'up' },
+      body: { status: 'error', database: 'down', redis: 'up', rate_limit_skipped: 0 },
     });
   });
 });

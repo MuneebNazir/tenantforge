@@ -11,6 +11,12 @@ const originList = z
   .transform((value) => value.split(',').map((origin) => origin.trim()))
   .pipe(z.array(z.string().refine(isWebOrigin, 'Use http(s)://host[:port], without a path')));
 
+/** Optional: a variable that is set to nothing counts as not set. */
+const optionalCount = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.coerce.number().int().min(1).optional(),
+);
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -27,6 +33,10 @@ const envSchema = z
     WEB_URL: z.string().refine(isWebOrigin, 'Use http(s)://host[:port], without a path'),
     SMTP_URL: z.url({ protocol: /^smtps?$/ }),
     MAIL_FROM: z.string().min(1),
+    /** These replace the plan limits of /v1 in packages/shared, and their 60-second window. */
+    RATE_LIMIT_FREE: optionalCount,
+    RATE_LIMIT_PRO: optionalCount,
+    RATE_LIMIT_WINDOW_MS: optionalCount,
   })
   .refine(
     (env) => env.NODE_ENV !== 'production' || !env.JWT_SECRET.startsWith(LOCAL_SECRET_PREFIX),

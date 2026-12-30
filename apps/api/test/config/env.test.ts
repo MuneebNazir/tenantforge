@@ -31,6 +31,16 @@ describe('environment', () => {
     expect(parseEnv({ ...valid, NODE_ENV: 'development', JWT_SECRET: LOCAL_SECRET })).toBeTruthy();
   });
 
+  it('takes rate limits as whole numbers from 1, and treats an empty value as not set', () => {
+    expect(parseEnv({ ...valid, RATE_LIMIT_FREE: '', RATE_LIMIT_WINDOW_MS: '2000' })).toMatchObject({
+      RATE_LIMIT_FREE: undefined,
+      RATE_LIMIT_WINDOW_MS: 2000,
+    });
+    for (const RATE_LIMIT_FREE of ['0', '-5', '1.5', 'many']) {
+      expect(() => parseEnv({ ...valid, RATE_LIMIT_FREE })).toThrow(/RATE_LIMIT_FREE/);
+    }
+  });
+
   it.each(['', '*', 'app.example.com', 'https://app.example.com/', 'https://a.test/path'])(
     'refuses "%s" in ALLOWED_ORIGINS',
     (ALLOWED_ORIGINS) => {

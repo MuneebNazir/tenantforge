@@ -40,5 +40,9 @@ export function useTestEnvironment() {
     REFRESH_COOKIE_PATH: '/auth',
     WEB_URL: 'http://web.test',
     MAIL_FROM: 'TenantForge <no-reply@tenantforge.test>',
+    // Empty: the real plan limits, unless a test starts the app with others.
+    RATE_LIMIT_FREE: '',
+    RATE_LIMIT_PRO: '',
+    RATE_LIMIT_WINDOW_MS: '',
   });
 }

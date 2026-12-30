@@ -5,7 +5,7 @@ import request from 'supertest';
 import { hashSecretToken } from '../../src/auth/secret-token.js';
 import { refreshTokens, users } from '../../src/db/schema.js';
 import { cookiesOf, ORIGIN, PASSWORD, startApp, type TestApp } from '../helpers/app.js';
-import { asMigrator, emptyDatabase } from '../helpers/database.js';
+import { asMigrator, emptyDatabase, withRedis } from '../helpers/database.js';
 
 const EMAIL = 'ann@example.test';
 
@@ -84,6 +84,8 @@ describe('sessions', () => {
       await t.signUp(EMAIL);
       const times = { unknown: [] as number[], wrong: [] as number[] };
       for (let i = 0; i < 7; i++) {
+        // More attempts than the login limit allows, which is not what is measured here.
+        await withRedis((redis) => redis.flushdb());
         for (const [kind, email] of [['unknown', 'nobody@example.test'], ['wrong', EMAIL]] as const) {
           const start = performance.now();
           const response = await login(email, 'not the password');

@@ -27,7 +27,10 @@ export class MailboxMailer extends Mailer {
   }
 }
 
-/** The whole API, plus any extra modules, on a free port so requests can run in parallel. */
+/**
+ * The whole API, plus any extra modules, on a free port so requests can run in parallel. nestjs-cls
+ * keeps state per process: after closing one app, others that were started before it stop working.
+ */
 export async function startApp(env: Partial<Env> = {}, extra: Type[] = []) {
   const mailbox = new MailboxMailer();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule, ...extra] })
@@ -40,6 +43,12 @@ export async function startApp(env: Partial<Env> = {}, extra: Type[] = []) {
   await app.listen(0, '127.0.0.1');
   const url = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
 
+  let inFlight = 0;
+  app.getHttpServer().on('request', (_request, response) => {
+    inFlight++;
+    response.on('close', () => inFlight--);
+  });
+
   /** A browser: keeps cookies and sends Origin. */
   const browser = () => request.agent(url).set('Origin', ORIGIN);
 
@@ -47,6 +56,8 @@ export async function startApp(env: Partial<Env> = {}, extra: Type[] = []) {
     app,
     url,
     mailbox,
+    /** Requests the API has received and not answered yet. */
+    inFlight: () => inFlight,
     browser,
     /** A program: sends an API key, and neither cookies nor Origin. */
     client: (key: string) => request.agent(url).set('Authorization', `Bearer ${key}`),

@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { HealthResponse, ServiceStatus } from '@tenantforge/shared';
 import type { Redis } from 'ioredis';
 import { GlobalDbService } from '../db/index.js';
+import { RateLimiter } from '../rate-limit/rate-limiter.js';
 import { REDIS } from '../redis/redis.token.js';
 
 const CHECK_TIMEOUT_MS = 2_000;
@@ -13,6 +14,7 @@ export class HealthService {
   constructor(
     private readonly globalDb: GlobalDbService,
     @Inject(REDIS) private readonly redis: Redis,
+    private readonly rateLimiter: RateLimiter,
   ) {}
 
   async check(): Promise<HealthResponse> {
@@ -20,7 +22,12 @@ export class HealthService {
       this.probe('database', () => this.globalDb.ping()),
       this.probe('redis', () => this.redis.ping()),
     ]);
-    return { status: database === 'up' && redis === 'up' ? 'ok' : 'error', database, redis };
+    return {
+      status: database === 'up' && redis === 'up' ? 'ok' : 'error',
+      database,
+      redis,
+      rate_limit_skipped: this.rateLimiter.skipped,
+    };
   }
 
   private async probe(name: string, run: () => Promise<unknown>): Promise<ServiceStatus> {

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
-import type { Role } from '@tenantforge/shared';
+import type { Plan, Role } from '@tenantforge/shared';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Redis } from 'ioredis';
@@ -62,6 +62,10 @@ export async function setRole(tenantId: string, userId: string, role: Role): Pro
   await asMigrator((db) =>
     db.update(memberships).set({ role }).where(membership(tenantId, userId)),
   );
+}
+
+export async function setPlan(tenantId: string, plan: Plan): Promise<void> {
+  await asMigrator((db) => db.update(tenants).set({ plan }).where(eq(tenants.id, tenantId)));
 }
 
 export async function removeMembership(tenantId: string, userId: string): Promise<void> {
@@ -134,4 +138,28 @@ export async function raceForLock<T>(
   } finally {
     await observer.end();
   }
+}
+
+/**
+ * Has requests with an API key in progress at the same time for certain. They are held where the API
+ * looks up the key, until `allArrived` says so; then they are let go together.
+ */
+export async function releaseTogether<T>(
+  send: () => Promise<T>,
+  allArrived: () => boolean,
+): Promise<T> {
+  return asMigrator(async (db) => {
+    const running = await db.transaction(async (tx) => {
+      await tx.execute('lock table api_keys in access exclusive mode');
+      const responses = send();
+      responses.catch(() => undefined); // Reported by the await below.
+      const deadline = Date.now() + 4_000;
+      while (!allArrived()) {
+        if (Date.now() > deadline) throw new Error('Not all requests arrived');
+        await sleep(2);
+      }
+      return { responses };
+    });
+    return running.responses;
+  });
 }

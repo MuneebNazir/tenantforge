@@ -23,12 +23,14 @@ import type { Request, Response } from 'express';
 import { LoginOnly, Public } from '../context/access.js';
 import { RequestContext } from '../context/request-context.js';
 import { AuthService } from './auth.service.js';
+import { LoginLimiter } from './login-limiter.js';
 import { SessionCookies } from './session-cookies.js';
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
+    private readonly loginLimiter: LoginLimiter,
     private readonly cookies: SessionCookies,
     private readonly context: RequestContext,
   ) {}
@@ -48,9 +50,11 @@ export class AuthController {
   @Post('login')
   @HttpCode(200)
   async login(
+    @Req() request: Request,
     @Body({ schema: loginSchema }) body: LoginInput,
     @Res({ passthrough: true }) response: Response,
   ): Promise<UserResponse> {
+    await this.loginLimiter.check(request.ip ?? '', body.email);
     const { user, tokens } = await this.auth.login(body);
     this.cookies.set(response, tokens);
     return { user };

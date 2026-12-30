@@ -13,7 +13,7 @@
       "dependsOn": ["^build"]
     },
     "test": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "^test"],
       "cache": false,
       "passThroughEnv": ["TEST_*"]
     },
@@ -46,7 +46,10 @@
         "REFRESH_COOKIE_PATH",
         "WEB_URL",
         "SMTP_URL",
-        "MAIL_FROM"
+        "MAIL_FROM",
+        "RATE_LIMIT_FREE",
+        "RATE_LIMIT_PRO",
+        "RATE_LIMIT_WINDOW_MS"
       ]
     }
   }
