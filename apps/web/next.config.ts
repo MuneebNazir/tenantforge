@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import type { NextConfig } from 'next';
+import { API_INTERNAL_URL } from './src/lib/api-url';
 
 const config: NextConfig = {
   // Stops `next dev` from writing an AGENTS.md; the root CLAUDE.md covers this repo.
@@ -7,6 +8,25 @@ const config: NextConfig = {
   experimental: { agentUpgrade: false },
   // The workspace root; without this Next can pick up an unrelated lockfile higher up.
   turbopack: { root: resolve(import.meta.dirname, '../..') },
+  poweredByHeader: false,
+
+  // The browser reaches the API only through here, so its cookies belong to this origin.
+  // `next build` saves the destination: set API_INTERNAL_URL for the build too.
+  rewrites: () =>
+    Promise.resolve([{ source: '/api/:path*', destination: `${API_INTERNAL_URL}/:path*` }]),
+
+  headers: () =>
+    Promise.resolve([
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          // Invitation links hold a token, so no other site may see the address of a page.
+          { key: 'Referrer-Policy', value: 'same-origin' },
+        ],
+      },
+    ]),
 };
 
 export default config;

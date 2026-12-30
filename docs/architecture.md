@@ -11,6 +11,10 @@ Every tenant shares one database and one schema. The API scopes its queries to a
 Postgres RLS enforces the same boundary underneath, so a query that forgets its `WHERE` still
 returns only the current tenant's rows.
 
+The browser never calls the API directly. It calls `/api/*` on the web app's own origin, and a Next.js
+rewrite forwards that to `API_INTERNAL_URL` without the prefix. Headers and cookies pass through both ways:
+`Origin`, `Set-Cookie`, `X-RateLimit-*` and `Retry-After`. Nothing outside `/api` is forwarded.
+
 ## Database roles
 
 `docker/postgres/init/01-roles-and-databases.sh` creates these on an empty volume, along with the
@@ -133,9 +137,8 @@ is in `public`), and are executable by `tf_app` only.
 Both are httpOnly and SameSite=Lax, and Secure when `NODE_ENV=production`. Production refuses to start
 with a missing `JWT_SECRET` or the one from `.env.example`.
 
-`REFRESH_COOKIE_PATH` is the path as the browser sees it. When the browser calls the API through the
-Next.js rewrite of `/api/*`, set it to `/api/auth`; with the default, the browser would not send the
-cookie.
+`REFRESH_COOKIE_PATH` is the path as the browser sees it. The web app forwards `/api/*`, so `.env.example`
+has `/api/auth`; with the API's default, `/auth`, the browser would not send the cookie.
 
 The access cookie itself lasts 7 days, longer than the token in it, because a refresh reads the active
 tenant from the expired token (its signature is still checked).

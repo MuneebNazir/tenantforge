@@ -6,6 +6,12 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
+    "@tenantforge/web#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!e2e/**", "$TURBO_ROOT$/.env"],
+      "env": ["API_INTERNAL_URL", "API_PORT"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
+    },
     "lint": {
       "dependsOn": ["^build"]
     },
@@ -16,6 +22,11 @@
       "dependsOn": ["^build", "^test"],
       "cache": false,
       "passThroughEnv": ["TEST_*"]
+    },
+    "@tenantforge/web#test:e2e": {
+      "dependsOn": ["build", "@tenantforge/api#build"],
+      "cache": false,
+      "passThroughEnv": ["TEST_*", "API_PORT", "WEB_PORT", "CI", "PLAYWRIGHT_*"]
     },
     "db:generate": {
       "dependsOn": ["^build"],
@@ -39,6 +50,7 @@
         "NODE_ENV",
         "API_PORT",
         "WEB_PORT",
+        "API_INTERNAL_URL",
         "DATABASE_URL",
         "REDIS_URL",
         "JWT_SECRET",

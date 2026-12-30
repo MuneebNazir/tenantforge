@@ -13,6 +13,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "test:e2e": "turbo run test:e2e --filter=@tenantforge/web",
     "db:generate": "turbo run db:generate --filter=@tenantforge/api --",
     "db:migrate": "turbo run db:migrate --filter=@tenantforge/api",
     "db:seed": "turbo run db:seed --filter=@tenantforge/api"
