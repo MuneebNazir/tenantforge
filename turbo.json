@@ -23,6 +23,11 @@
       "cache": false,
       "passThroughEnv": ["TEST_*"]
     },
+    "@tenantforge/api#test": {
+      "dependsOn": ["^build", "^test", "@tenantforge/web#test"],
+      "cache": false,
+      "passThroughEnv": ["TEST_*"]
+    },
     "@tenantforge/web#test:e2e": {
       "dependsOn": ["build", "@tenantforge/api#build"],
       "cache": false,

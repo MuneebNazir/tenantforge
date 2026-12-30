@@ -159,6 +159,29 @@ tenant from the expired token (its signature is still checked).
 - **Logout** revokes the family and clears the cookies. It needs only the refresh token, so it works
   after the access token has expired. An access token copied elsewhere stays valid until it expires.
 
+### Sessions in the web app
+
+Pages are server components. They read their data from the API with the visitor's `tf_access` cookie and are
+never cached. The browser does not send `tf_refresh` to pages, because of its path, so the Next.js server
+cannot refresh a session. Only the browser does, in `apps/web/src/lib/session.ts`:
+
+1. `src/proxy.ts` runs before every page and sends visitors without a `tf_access` cookie to
+   `/login?next=...`. It does not judge the token; the API does.
+2. If a page's request to the API is answered with 401, the page redirects to `/session/refresh?next=...`. That
+   page refreshes in the browser and returns. If a request made by a script is answered with 401, the API
+   client refreshes and repeats it once.
+3. If the refresh is refused, the API has cleared the cookies, and step 1 leads to the login page. There is no
+   way back to step 2 without a new login, so no loop.
+
+Two refreshes must not overlap. Requests in one tab share one refresh, and tabs take turns with the Web Locks
+API: whoever gets the lock first asks `/auth/me` whether a refresh is still needed. Signing in, signing out and
+switching hold the same lock, so a slow refresh cannot undo them. If `/auth/me` fails for another reason,
+nothing is refreshed. Two gaps are left: Web Locks need https or localhost, and a tab that is closed during
+its refresh gives up the lock a moment before the new cookies arrive.
+
+`next` only accepts a path on this site (`src/lib/safe-path.ts`). After signing in, signing out or switching, the
+page is loaded anew, which drops everything the router had cached, and other tabs reload.
+
 ### Request pipeline
 
 Four global guards run in this order:
