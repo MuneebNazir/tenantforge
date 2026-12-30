@@ -11,7 +11,7 @@ interface FormOptions<T> {
   schema: z.ZodType<T>;
   /** The default takes every field as text, under its name. */
   read?: (data: FormData) => unknown;
-  onValid: (value: T) => Promise<void>;
+  onValid: (value: T, form: HTMLFormElement) => Promise<void>;
 }
 
 /** Checks a form with a zod schema, then runs `onValid` and shows what goes wrong there. */
@@ -33,7 +33,7 @@ export function useForm<T>({ schema, read = Object.fromEntries, onValid }: FormO
     setErrors({});
     setSubmitting(true);
     try {
-      await onValid(result.data);
+      await onValid(result.data, form);
     } catch (error) {
       if (!(error instanceof SessionEndedError)) {
         setFailure(messageOf(error));
