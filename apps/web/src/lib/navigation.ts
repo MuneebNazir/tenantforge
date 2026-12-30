@@ -4,6 +4,7 @@ import {
   FolderKanbanIcon,
   KeyRoundIcon,
   type LucideIcon,
+  ScrollTextIcon,
   UsersIcon,
 } from 'lucide-react';
 
@@ -20,4 +21,5 @@ export const NAVIGATION: readonly NavigationItem[] = [
   { href: '/members', label: 'Members', icon: UsersIcon, permission: 'members:read' },
   { href: '/api-keys', label: 'API keys', icon: KeyRoundIcon, permission: 'api_keys:read' },
   { href: '/usage', label: 'Usage', icon: ChartColumnIcon, permission: 'usage:read' },
+  { href: '/audit-log', label: 'Audit log', icon: ScrollTextIcon, permission: 'audit_log:read' },
 ];
