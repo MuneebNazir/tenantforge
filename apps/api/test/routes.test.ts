@@ -1,0 +1,43 @@
+import { afterAll, beforeAll, expect, it } from '@jest/globals';
+import { RequestMethod, type Type } from '@nestjs/common';
+import { DiscoveryModule, DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
+import { ACCESS, type Access } from '../src/context/access.js';
+import { startApp, type TestApp } from './helpers/app.js';
+
+let t: TestApp;
+beforeAll(async () => {
+  t = await startApp({}, [DiscoveryModule]);
+});
+afterAll(() => t.app.close());
+
+/** Every route in the API and who may call it. A new route has to be added here. */
+const ROUTES = {
+  'GET /health': 'public',
+  'POST /auth/signup': 'public',
+  'POST /auth/login': 'public',
+  'POST /auth/refresh': 'public',
+  'POST /auth/logout': 'public',
+  'GET /auth/me': 'login',
+  'POST /auth/switch-tenant': 'login',
+};
+
+it('exposes exactly the expected routes, each with its access rule', () => {
+  const reflector = t.app.get(Reflector);
+  const scanner = new MetadataScanner();
+  const found: Record<string, string> = {};
+  for (const { metatype } of t.app.get(DiscoveryService).getControllers()) {
+    const controller = metatype as Type;
+    const prefix = Reflect.getMetadata('path', controller) as string;
+    const prototype = controller.prototype as Record<string, () => unknown>;
+    for (const name of scanner.getAllMethodNames(prototype)) {
+      const handler = prototype[name]!;
+      const method = Reflect.getMetadata('method', handler) as RequestMethod | undefined;
+      if (method === undefined) continue;
+      const path = Reflect.getMetadata('path', handler) as string;
+      const access = reflector.getAllAndOverride<Access | undefined>(ACCESS, [handler, controller]);
+      found[`${RequestMethod[method]} /${[prefix, path].filter((part) => part !== '/').join('/')}`] =
+        access?.kind === 'permission' ? access.permission : String(access?.kind);
+    }
+  }
+  expect(found).toEqual(ROUTES);
+});

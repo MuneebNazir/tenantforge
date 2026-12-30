@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request, { type Response } from 'supertest';
 import { AppModule } from '../../src/app.module.js';
@@ -11,9 +11,9 @@ import { ENV, type Env, loadEnv } from '../../src/config/env.js';
 export const ORIGIN = 'http://web.test';
 export const PASSWORD = 'correct horse battery';
 
-/** The whole API listening on a free port, so requests can run in parallel. */
-export async function startApp(env: Partial<Env> = {}) {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+/** The whole API, plus any extra modules, on a free port so requests can run in parallel. */
+export async function startApp(env: Partial<Env> = {}, extra: Type[] = []) {
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule, ...extra] })
     .overrideProvider(ENV)
     .useValue({ ...loadEnv(), ...env })
     .compile();
@@ -42,6 +42,11 @@ export async function startApp(env: Partial<Env> = {}) {
 
 export type TestApp = Awaited<ReturnType<typeof startApp>>;
 export type Agent = ReturnType<TestApp['browser']>;
+
+/** Makes a tenant the active one, as the dashboard's workspace switcher does. */
+export async function switchTo(agent: Agent, tenant: { id: string }): Promise<void> {
+  await agent.post('/auth/switch-tenant').send({ tenantId: tenant.id }).expect(200);
+}
 
 /** The cookies a response sets, by name: the value and the rest of the header. */
 export function cookiesOf(response: Response): Record<string, { value: string; attributes: string }> {

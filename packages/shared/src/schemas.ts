@@ -46,6 +46,25 @@ export const tenantSchema = z.object({
 });
 export type Tenant = z.infer<typeof tenantSchema>;
 
+/** One of a user's workspaces and their role in it. */
+export const workspaceMembershipSchema = z.object({
+  tenant: tenantSchema.omit({ createdAt: true }),
+  role: roleSchema,
+});
+export type WorkspaceMembership = z.infer<typeof workspaceMembershipSchema>;
+
+/** `activeTenant` and `role` are null without a workspace, or after leaving the active one. */
+export const meResponseSchema = z.object({
+  user: userSchema,
+  memberships: z.array(workspaceMembershipSchema),
+  activeTenant: workspaceMembershipSchema.shape.tenant.nullable(),
+  role: roleSchema.nullable(),
+});
+export type MeResponse = z.infer<typeof meResponseSchema>;
+
+export const switchTenantSchema = z.object({ tenantId: idSchema });
+export type SwitchTenantInput = z.infer<typeof switchTenantSchema>;
+
 export const membershipSchema = z.object({
   tenantId: idSchema,
   userId: idSchema,

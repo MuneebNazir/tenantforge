@@ -1,7 +1,20 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
-import type { LoginInput, SignupInput, User } from '@tenantforge/shared';
-import { asc, eq } from 'drizzle-orm';
-import { DbService, GlobalDbService, memberships, users } from '../db/index.js';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type {
+  LoginInput,
+  MeResponse,
+  SignupInput,
+  User,
+  WorkspaceMembership,
+} from '@tenantforge/shared';
+import { eq } from 'drizzle-orm';
+import type { Login } from '../context/request-context.js';
+import { GlobalDbService, users } from '../db/index.js';
+import { WorkspacesService } from '../workspaces/workspaces.service.js';
 import { AccessTokenService } from './access-token.service.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { RefreshTokenService } from './refresh-token.service.js';
@@ -15,10 +28,10 @@ export interface Session {
 @Injectable()
 export class AuthService {
   constructor(
-    private readonly db: DbService,
     private readonly globalDb: GlobalDbService,
     private readonly accessTokens: AccessTokenService,
     private readonly refreshTokens: RefreshTokenService,
+    private readonly workspaces: WorkspacesService,
   ) {}
 
   /** Creates the account and signs it in. It has no workspace yet. */
@@ -76,6 +89,44 @@ export class AuthService {
     return this.refreshTokens.revoke(refreshToken);
   }
 
+  /** `activeTenant` and `role` are null without a workspace, or if the user has left the active one. */
+  async me({ userId, activeTenantId }: Login): Promise<MeResponse> {
+    const [user, memberships] = await Promise.all([
+      this.globalDb.query.users.findFirst({
+        columns: { id: true, email: true, name: true },
+        where: eq(users.id, userId),
+      }),
+      this.workspaces.listFor(userId),
+    ]);
+    if (!user) {
+      throw new UnauthorizedException('Sign in first', { errorCode: 'UNAUTHENTICATED' });
+    }
+    const active = memberships.find(({ tenant }) => tenant.id === activeTenantId);
+    return {
+      user,
+      memberships,
+      activeTenant: active?.tenant ?? null,
+      role: active?.role ?? null,
+    };
+  }
+
+  /** Someone else's tenant gets the same 404 as one that does not exist. */
+  async switchTenant(
+    userId: string,
+    tenantId: string,
+  ): Promise<{ workspace: WorkspaceMembership; accessToken: string }> {
+    const workspace = (await this.workspaces.listFor(userId)).find(
+      ({ tenant }) => tenant.id === tenantId,
+    );
+    if (!workspace) {
+      throw new NotFoundException('Workspace not found', { errorCode: 'WORKSPACE_NOT_FOUND' });
+    }
+    return {
+      workspace,
+      accessToken: await this.accessTokens.sign({ userId, activeTenantId: workspace.tenant.id }),
+    };
+  }
+
   private async startSession({ id, email, name }: User): Promise<Session> {
     const activeTenantId = await this.defaultTenantId(id);
     return {
@@ -89,14 +140,7 @@ export class AuthService {
 
   /** The workspace the user joined first, or null if they have none. */
   private async defaultTenantId(userId: string): Promise<string | null> {
-    const [first] = await this.db.withUser(userId, (tx) =>
-      tx
-        .select({ tenantId: memberships.tenantId })
-        .from(memberships)
-        .where(eq(memberships.userId, userId))
-        .orderBy(asc(memberships.createdAt), asc(memberships.tenantId))
-        .limit(1),
-    );
-    return first?.tenantId ?? null;
+    const [first] = await this.workspaces.listFor(userId);
+    return first?.tenant.id ?? null;
   }
 }

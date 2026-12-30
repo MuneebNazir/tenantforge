@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   Post,
   Req,
@@ -10,11 +11,17 @@ import {
 import {
   type LoginInput,
   loginSchema,
+  type MeResponse,
   type SignupInput,
   signupSchema,
+  type SwitchTenantInput,
+  switchTenantSchema,
   type UserResponse,
+  type WorkspaceMembership,
 } from '@tenantforge/shared';
 import type { Request, Response } from 'express';
+import { LoginOnly, Public } from '../context/access.js';
+import { RequestContext } from '../context/request-context.js';
 import { AuthService } from './auth.service.js';
 import { SessionCookies } from './session-cookies.js';
 
@@ -23,8 +30,10 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly cookies: SessionCookies,
+    private readonly context: RequestContext,
   ) {}
 
+  @Public()
   @Post('signup')
   async signup(
     @Body({ schema: signupSchema }) body: SignupInput,
@@ -35,6 +44,7 @@ export class AuthController {
     return { user };
   }
 
+  @Public()
   @Post('login')
   @HttpCode(200)
   async login(
@@ -46,6 +56,7 @@ export class AuthController {
     return { user };
   }
 
+  @Public()
   @Post('refresh')
   @HttpCode(204)
   async refresh(
@@ -64,6 +75,7 @@ export class AuthController {
   }
 
   /** Works from the refresh token alone, so it succeeds after the access token has expired. */
+  @Public()
   @Post('logout')
   @HttpCode(204)
   async logout(
@@ -75,5 +87,27 @@ export class AuthController {
       await this.auth.logout(refreshToken);
     }
     this.cookies.clear(response);
+  }
+
+  @LoginOnly()
+  @Get('me')
+  me(): Promise<MeResponse> {
+    return this.auth.me(this.context.login);
+  }
+
+  /** The id in the body only selects one of the user's own memberships. */
+  @LoginOnly()
+  @Post('switch-tenant')
+  @HttpCode(200)
+  async switchTenant(
+    @Body({ schema: switchTenantSchema }) body: SwitchTenantInput,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<WorkspaceMembership> {
+    const { workspace, accessToken } = await this.auth.switchTenant(
+      this.context.login.userId,
+      body.tenantId,
+    );
+    this.cookies.setAccess(response, accessToken);
+    return workspace;
   }
 }
