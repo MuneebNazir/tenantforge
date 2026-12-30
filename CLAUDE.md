@@ -10,7 +10,7 @@ asking).
 
 Node 24, pnpm workspaces, Turborepo, TypeScript 6 (strict, ESM). NestJS 12 API, Next.js 16 with
 Tailwind 4 and shadcn/ui, Drizzle ORM 0.45, Postgres 19, Redis 8, Mailpit. Sessions: jose and
-nestjs-cls. Email: nodemailer. Tests: Jest 30 and Supertest.
+nestjs-cls. Redis client: ioredis. Email: nodemailer. Tests: Jest 30 and Supertest.
 
 ## Commands
 
@@ -38,9 +38,14 @@ this machine use the default ports, so leave those alone.
 apps/api/src/db/         schema.ts (tables and policies), DbService, GlobalDbService
 apps/api/src/config/     environment loading and validation
 apps/api/src/context/    access decorators, RequestContext, TenantDb
-apps/api/src/auth/       sessions, cookies, the three global guards
+apps/api/src/auth/       sessions, cookies, API key lookup, the global guards
+apps/api/src/redis/      the connection, FastRedis (100 ms deadline), lua/sliding-window.lua
+apps/api/src/rate-limit/ the limiter, its guard, the plan limits
+apps/api/src/v1/         the public API, for API keys only
+apps/api/src/usage/      counting /v1 requests, the flush to Postgres, usage routes
+apps/api/src/logging/    AppLogger, which masks secrets
 apps/api/src/http/       error shape, request validation
-apps/api/src/<feature>/  workspaces, members, invitations, projects, audit, mail
+apps/api/src/<feature>/  workspaces, members, invitations, api-keys, projects, audit, mail
 apps/api/drizzle/        migrations: generated, plus hand-written grants and functions
 apps/api/scripts/        migrate and seed
 apps/api/test/           integration tests; helpers/ has the test app and database helpers
@@ -54,7 +59,8 @@ docker/postgres/init/    roles, databases and default privileges (runs on an emp
 1. The tenant id never comes from client input. It comes from a membership or API key that the
    server looked up. `/auth/switch-tenant` takes an id only to look it up among the user's own
    memberships.
-2. All tenant data goes through `DbService.withTenant`; feature services reach it with `TenantDb.run`.
+2. All tenant data goes through `DbService.withTenant`; feature services reach it with
+   `TenantDb.run`, or `TenantDb.runAsUser` where only a signed-in user may act.
    "My workspaces" uses `withUser`; `users`, `refresh_tokens` and the two lookup functions use
    `GlobalDbService`. Feature code imports from `db/index.js` only; ESLint blocks the raw client.
 3. Another tenant's id returns 404, never 403: do not reveal that it exists.
@@ -65,12 +71,16 @@ docker/postgres/init/    roles, databases and default privileges (runs on an emp
 6. Set context with `set_config(..., true)` inside a transaction, never a session-level `SET`.
 7. Do not use `FORCE ROW LEVEL SECURITY`, and never connect the API as `tf_migrator`.
 8. Never weaken, skip or delete a test to make it pass.
-9. Never log a token, password, cookie or link that contains one.
+9. Never log a token, password, cookie, API key or link that contains one.
+10. `/v1` takes API keys only, every other route the session cookie only. An API key has no user and no
+    role.
 
 ## Conventions
 
 - Relative imports end in `.js` (NodeNext ESM). In API tests import `jest`, `describe` and so on
   from `@jest/globals`.
+- A request may only wait for Redis through `FastRedis`, and must work out what to do when it fails.
+- Tests that sign in more than 5 times with one email need an empty Redis: `emptyDatabase()` clears both.
 - Every route has one access decorator from `context/access.ts` and an entry in `test/routes.test.ts`.
 - Validate input with `@Body({ schema })`, `@Query({ schema })` or `@Param('id', { schema })`, using zod
   schemas from `packages/shared`.
