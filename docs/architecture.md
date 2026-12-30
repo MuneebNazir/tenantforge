@@ -397,5 +397,14 @@ applies them, and the test run applies them to `tenantforge_test` with the same 
 
 ## Health
 
-`GET /health` returns 200 with `{"status":"ok","database":"up","redis":"up","rate_limit_skipped":0}`.
-If either service does not answer within 2 seconds it returns 503 with the same fields.
+`GET /health` asks Postgres and Redis, and waits at most 2 seconds for each.
+
+| Postgres | Redis | Answer |
+| --- | --- | --- |
+| up | up | 200 `{"status":"ok","database":"up","redis":"up","rate_limit_skipped":0}` |
+| up | down | 200 with `"status":"degraded"` and `"redis":"down"` |
+| down | any | 503 with `"status":"error"` and `"database":"down"` |
+
+Without Redis the API still serves `/v1` and the dashboard; only signing in stops. A 503 would make a host that uses
+this as its health check take the API out of service, and so undo that. To hear about a Redis outage, alert on
+`status` or on `rate_limit_skipped`, not on the HTTP status.

@@ -23,7 +23,7 @@ export class HealthService {
       this.probe('redis', () => this.redis.ping()),
     ]);
     return {
-      status: database === 'up' && redis === 'up' ? 'ok' : 'error',
+      status: database === 'down' ? 'error' : redis === 'down' ? 'degraded' : 'ok',
       database,
       redis,
       rate_limit_skipped: this.rateLimiter.skipped,

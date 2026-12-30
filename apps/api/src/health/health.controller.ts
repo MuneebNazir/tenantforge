@@ -8,12 +8,16 @@ import { HealthService } from './health.service.js';
 export class HealthController {
   constructor(private readonly health: HealthService) {}
 
-  /** 200 when Postgres and Redis both answer, otherwise 503 with the same body: a report, not an error. */
+  /**
+   * 503 only when Postgres does not answer. Without Redis the API still lets /v1 and the dashboard
+   * through, so it says 200 "degraded": with a 503, a host that uses this as its health check would
+   * stop sending requests and turn a Redis outage into an outage of the API.
+   */
   @Public('none')
   @Get()
   async check(@Res({ passthrough: true }) response: Response): Promise<HealthResponse> {
     const result = await this.health.check();
-    if (result.status !== 'ok') {
+    if (result.status === 'error') {
       response.status(HttpStatus.SERVICE_UNAVAILABLE);
     }
     return result;

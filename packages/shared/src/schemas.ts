@@ -167,7 +167,8 @@ export const serviceStatusSchema = z.enum(['up', 'down']);
 export type ServiceStatus = z.infer<typeof serviceStatusSchema>;
 
 export const healthResponseSchema = z.object({
-  status: z.enum(['ok', 'error']),
+  /** "degraded": Redis is down. The API still serves /v1 and the dashboard, but nobody can sign in. */
+  status: z.enum(['ok', 'degraded', 'error']),
   database: serviceStatusSchema,
   redis: serviceStatusSchema,
   /** Requests this API process did not count against a rate limit, because Redis did not answer. */
