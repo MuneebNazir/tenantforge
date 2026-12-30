@@ -1,4 +1,4 @@
-import { Global, Inject, Logger, Module, type OnModuleDestroy } from '@nestjs/common';
+import { Global, Inject, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
 import type { Pool } from 'pg';
 import { ENV, type Env } from '../config/env.js';
 import { createPool, createRawDb, PG_POOL, RAW_DB } from './client.js';
@@ -27,10 +27,11 @@ const logger = new Logger('Database');
   // The pool and the raw client are deliberately not exported.
   exports: [DbService, GlobalDbService],
 })
-export class DbModule implements OnModuleDestroy {
+export class DbModule implements OnApplicationShutdown {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
 
-  async onModuleDestroy(): Promise<void> {
+  /** Runs after the last request has been answered, unlike onModuleDestroy. */
+  async onApplicationShutdown(): Promise<void> {
     await this.pool.end();
   }
 }

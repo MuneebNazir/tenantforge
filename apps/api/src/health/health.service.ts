@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { HealthResponse, ServiceStatus } from '@tenantforge/shared';
 import type { Redis } from 'ioredis';
 import { GlobalDbService } from '../db/index.js';
-import { REDIS } from '../redis/redis.module.js';
+import { REDIS } from '../redis/redis.token.js';
 
 const CHECK_TIMEOUT_MS = 2_000;
 
