@@ -16,8 +16,8 @@ and Playwright.
 
 ## Commands
 
-First run: `cp .env.example .env`, `docker compose up -d --wait`, `pnpm install`,
-`pnpm db:migrate`, `pnpm db:seed`.
+First run: `pnpm bootstrap`, which is `cp .env.example .env`, `pnpm install`, `docker compose up -d --wait`,
+`pnpm db:migrate` and `pnpm db:seed`. It is safe to repeat.
 
 | Command | What it does |
 | --- | --- |

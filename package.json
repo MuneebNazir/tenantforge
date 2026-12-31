@@ -8,6 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "bootstrap": "(test -f .env || cp .env.example .env) && pnpm install && docker compose up -d --wait && pnpm db:migrate && pnpm db:seed",
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
