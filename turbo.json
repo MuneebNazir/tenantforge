@@ -31,7 +31,7 @@
     "@tenantforge/web#test:e2e": {
       "dependsOn": ["build", "@tenantforge/api#build"],
       "cache": false,
-      "passThroughEnv": ["TEST_*", "API_PORT", "WEB_PORT", "CI", "PLAYWRIGHT_*"]
+      "passThroughEnv": ["TEST_*", "API_PORT", "WEB_PORT", "CI", "GITHUB_*", "PLAYWRIGHT_*"]
     },
     "@tenantforge/web#screenshots": {
       "dependsOn": ["build", "@tenantforge/api#build"],

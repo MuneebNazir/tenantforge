@@ -17,7 +17,8 @@ export default defineConfig({
   workers: 1,
   forbidOnly: true,
   timeout: 30_000,
-  reporter: [['list']],
+  // On GitHub, failures also show up as annotations on the run.
+  reporter: process.env.GITHUB_ACTIONS ? [['list'], ['github']] : [['list']],
   use: {
     ...devices['Desktop Chrome'],
     baseURL: WEB_URL,
