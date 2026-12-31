@@ -52,6 +52,11 @@
       "cache": false,
       "passThroughEnv": ["MIGRATION_DATABASE_URL", "NODE_ENV"]
     },
+    "db:explain": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "passThroughEnv": ["POSTGRES_PASSWORD", "MIGRATION_DATABASE_URL", "DATABASE_URL", "REDIS_URL"]
+    },
     "dev": {
       "dependsOn": ["^build"],
       "cache": false,

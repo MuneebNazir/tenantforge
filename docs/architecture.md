@@ -87,7 +87,9 @@ Tenant tables, RLS on all:
 
 - `api_keys` and `projects` have a unique (`tenant_id`, `id`), so other tables can reference them with
   a composite foreign key that cannot cross tenants. `usage_rollups` and `projects` do this.
-- Lists are served by (`tenant_id`, `created_at` DESC) indexes.
+- (`tenant_id`, `created_at` DESC) indexes are for reading the newest rows of a tenant. The audit log does that
+  page by page. The list of projects has no pages, and Postgres reads it through (`tenant_id`, `id`) instead;
+  `pnpm db:explain` shows the plans.
 - Deleting a tenant deletes all its rows. Deleting a user who created a project, key or invitation is
   blocked; their audit entries stay, with `actor_user_id` set to null.
 

@@ -17,7 +17,8 @@
     "screenshots": "turbo run screenshots --filter=@tenantforge/web",
     "db:generate": "turbo run db:generate --filter=@tenantforge/api --",
     "db:migrate": "turbo run db:migrate --filter=@tenantforge/api",
-    "db:seed": "turbo run db:seed --filter=@tenantforge/api"
+    "db:seed": "turbo run db:seed --filter=@tenantforge/api",
+    "db:explain": "turbo run db:explain --filter=@tenantforge/api"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

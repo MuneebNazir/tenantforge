@@ -28,6 +28,7 @@ First run: `cp .env.example .env`, `docker compose up -d --wait`, `pnpm install`
 | `pnpm screenshots` | Retakes `docs/screenshots` with Playwright, in the same way. Look at the pictures before you commit them |
 | `pnpm db:generate --name=<name>` | SQL migration from changes in `schema.ts` |
 | `pnpm db:generate --custom --name=<name>` | Empty migration for hand-written SQL |
+| `pnpm db:explain` | Query plans of `/v1` with 100,000 projects, in a database of its own that it drops again. Needs the compose services |
 | `pnpm db:migrate`, `pnpm db:seed` | Apply migrations, seed (safe to rerun), as `tf_migrator` |
 
 One API test file: `cd apps/api && pnpm test rls`. Jest prints only a summary when it detects an AI
@@ -53,7 +54,7 @@ apps/api/src/logging/    AppLogger, which masks secrets
 apps/api/src/http/       error shape, request validation
 apps/api/src/<feature>/  workspaces, members, invitations, api-keys, projects, audit, mail
 apps/api/drizzle/        migrations: generated, plus hand-written grants and functions
-apps/api/scripts/        seed
+apps/api/scripts/        seed, explain
 apps/api/test/           integration tests; helpers/ has the test app and database helpers
 apps/web/src/            Next.js App Router; components/ui is shadcn/ui
 apps/web/src/proxy.ts    runs before every page (no session cookie, no page) and every /api request (who is calling)
