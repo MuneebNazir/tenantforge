@@ -112,4 +112,6 @@ docker/postgres/init/    roles, databases and default privileges (runs on an emp
   401. Refresh a session only through `ensureSession`: two refreshes at once end it.
 - `next build` saves `API_INTERNAL_URL` as the destination of `/api/*`, so set it for the build as well.
 - Take a caller's address from `ClientAddress`, never from `request.ip` or a header.
+- A new version of Node or of a compose service goes in `.github` and the Dockerfiles as well
+  (`test/config/versions.test.ts`).
 - Dependency install scripts are blocked; allow one in `pnpm-workspace.yaml` only if it is needed.
