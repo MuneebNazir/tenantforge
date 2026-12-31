@@ -3,6 +3,7 @@
 A multi-tenant B2B SaaS core. Tenants are isolated by Postgres Row-Level Security (RLS).
 
 Read next: `docs/architecture.md` (schema, policies, roles), `docs/PROGRESS.md` (what is built),
+`docs/deploy.md` (images and production settings),
 `docs/BUILD_PROMPTS.md` (the build plan; its "Locked decisions" table is not up for change without
 asking).
 
@@ -40,7 +41,7 @@ this machine use the default ports, so leave those alone.
 ## Layout
 
 ```
-apps/api/src/db/         schema.ts (tables and policies), DbService, GlobalDbService
+apps/api/src/db/         schema.ts (tables and policies), DbService, GlobalDbService, migrate.ts
 apps/api/src/config/     environment loading and validation
 apps/api/src/context/    access decorators, RequestContext, TenantDb
 apps/api/src/auth/       sessions, cookies, API key lookup, the global guards
@@ -52,7 +53,7 @@ apps/api/src/logging/    AppLogger, which masks secrets
 apps/api/src/http/       error shape, request validation
 apps/api/src/<feature>/  workspaces, members, invitations, api-keys, projects, audit, mail
 apps/api/drizzle/        migrations: generated, plus hand-written grants and functions
-apps/api/scripts/        migrate and seed
+apps/api/scripts/        seed
 apps/api/test/           integration tests; helpers/ has the test app and database helpers
 apps/web/src/            Next.js App Router; components/ui is shadcn/ui
 apps/web/src/proxy.ts    runs before every page (no session cookie, no page) and every /api request (who is calling)
@@ -102,7 +103,8 @@ docker/postgres/init/    roles, databases and default privileges (runs on an emp
 - Throw Nest's HTTP exceptions with an `errorCode`; the error filter builds the response.
 - Record audited actions with `AuditService.record(tx, ...)` in the action's own transaction.
 - Do not edit a migration that has been pushed; add a new one.
-- New environment variables go in `.env.example`, `apps/api/src/config/env.ts` and the task's
+- New environment variables go in `.env.example`, `apps/api/.env.example` or `apps/web/.env.example` (a test compares
+  them with the code), `apps/api/src/config/env.ts` and the task's
   `passThroughEnv` in `turbo.json` (Turborepo hides undeclared variables). Tests use the fixed values in
   `test/setup/test-env.mjs`.
 - In the web app, call the API with `getData` in server components and `api` in the browser. Both handle a

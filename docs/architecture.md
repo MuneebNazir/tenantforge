@@ -416,7 +416,8 @@ together or not at all. Actions: `workspace.renamed`, `member.role_changed`, `me
 `apps/api/drizzle` holds, in order: the `citext` extension (hand-written), the tables and policies
 (generated from `schema.ts`), the grants and lookup functions (hand-written), and the column for projects
 created with an API key (generated). `pnpm db:migrate`
-applies them, and the test run applies them to `tenantforge_test` with the same script.
+applies them, and the test run applies them to `tenantforge_test` with the same script, `src/db/migrate.ts`. It is
+part of the build, so the API's image can run it too: see [deploy.md](deploy.md).
 
 ## Health
 

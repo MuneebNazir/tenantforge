@@ -6,7 +6,7 @@ import { useTestEnvironment } from './test-env.mjs';
 export default function globalSetup() {
   useTestEnvironment();
   const api = resolve(import.meta.dirname, '../..');
-  execFileSync(process.execPath, ['--import', 'tsx', 'scripts/migrate.ts'], {
+  execFileSync(process.execPath, ['--import', 'tsx', 'src/db/migrate.ts'], {
     cwd: api,
     env: { ...process.env, NODE_OPTIONS: '' },
     stdio: ['ignore', 'ignore', 'inherit'],
