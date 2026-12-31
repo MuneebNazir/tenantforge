@@ -263,3 +263,73 @@ that only pictures in commit 11 were replaced, by those of the final run.
 - There is no page to rename or leave a workspace; the API can do both. There is only a light theme.
 - If an invitation email cannot be sent, the answer is an error without a link. Resend makes one.
 - An existing `.env` needs `REFRESH_COOKIE_PATH=/api/auth` and `API_INTERNAL_URL`, as in `.env.example`.
+
+## Prompt 5: isolation tests, CI and case-study README (done, 31 Dec 2026)
+
+### Built
+
+- `docs/route-matrix.md` with four answers for each of the 38 routes, compared with the running API by a test. A
+  lint rule and a test stop a handler from taking a tenant id from the client.
+- `test/isolation` and `test/concurrency`. The race tests of earlier prompts moved there, run 10 times or more, and
+  are made to overlap.
+- The login limit counts the visitor's address behind the web app too, once it is configured.
+- Dockerfiles, `.env.example` files for production, and `docs/deploy.md`. CI in `.github/workflows/ci.yml`.
+- `pnpm db:explain` for query plans, `pnpm bootstrap` for the first run, the README and `docs/loom-script.md`.
+
+### Commits
+
+1. P5: route matrix, and a check against tenant ids from the client
+2. P5: isolation suite over every tenant table and route
+3. P5: health stays 200 while only Redis is down
+4. P5: concurrency suite with races that really overlap
+5. P5: login limit by the visitor's address, also behind the web app
+6. P5: images, production settings and deploy steps
+7. P5: query plans of /v1 with 100,000 projects
+8. P5: CI with lint, build, tests and browser tests
+9. P5: README as a case study, one-command setup and walkthrough script
+10. P5: progress log
+
+### VERIFY, from a fresh volume
+
+| Step | Result |
+| --- | --- |
+| 1. Fresh volumes, migrate, seed, all tests | Pass, see below |
+| 2. Lint, typecheck, build | Pass, without the Turborepo cache |
+| 3. Both Mermaid diagrams | Pass: drawn with mermaid-cli, and looked at |
+| 4. CI workflow | Pass: actionlint 1.7.7 |
+
+| Suite | Tests | Result |
+| --- | --- | --- |
+| API, of which 75 isolation and 130 concurrency | 441 | Pass |
+| Web app, without a browser | 85 | Pass |
+| Shared package | 79 | Pass |
+| Browser | 53 | Pass |
+
+Commits 1 to 9 were also each installed, linted, typechecked, built and tested in a clean clone, browser tests
+included. The race tests and the isolation suite were seen to fail with the protection taken out; the README lists
+how. The quick start was run in a fresh clone.
+
+### Decisions where the prompt was open
+
+- **`/health` answers 200 with `"status": "degraded"` when only Redis is down.** It was 503. A host that uses it as a
+  health check would have taken the API out of service, although `/v1` is meant to go on without Redis. Postgres
+  down is still 503.
+- **The visitor's address goes from the web app to the API with a shared secret**, not through `trust proxy` alone.
+  The API is public as well, for `/v1`, so a client could otherwise add an `X-Forwarded-For` entry and pass for the web
+  app. Nothing is trusted until it is configured.
+- **`REDIS_DEADLINE_MS`** gives the tests that count exactly more than 100 ms for Redis, because a request that is let
+  through is not counted. Production refuses it, and the 100 ms have tests of their own.
+- The migration script moved to `src/db/migrate.ts`, so that the API's image can run it.
+- `API_INTERNAL_URL` stays fixed at build time. Forwarding from `src/proxy.ts` instead would have made it a runtime
+  setting, but Next.js then sends the API's address to the browser in a header.
+- CI has no job that builds the images. No new packages were added.
+
+### Known and deferred
+
+- CI has not run on GitHub yet: actionlint accepts it, and the step that creates the roles was tried in a container.
+- Nothing was deployed. The images were tested locally, on arm64, with TLS to Postgres and Redis too.
+- Not covered: email verification, password reset, a limit on signup, pages for lists other than the audit log, a
+  route to delete a workspace. The README has the full list.
+- The list of projects reads all rows of the tenant and does not use the index on (`tenant_id`, `created_at`). That
+  index is for a list with pages.
+- The login page shows "Use demo account" in production too, where that account does not exist.
